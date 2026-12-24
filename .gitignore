@@ -1,0 +1,7 @@
+.tools/
+.venv/
+data/raw/
+build/
+__pycache__/
+*.pyc
+node_modules/

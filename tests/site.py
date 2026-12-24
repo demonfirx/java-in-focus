@@ -1,0 +1,14 @@
+"""Every link, picture and script the website names must exist. python -m tests.site"""
+import json, pathlib, re
+D = pathlib.Path(__file__).parent.parent/"docs"; bad = []; n = 0; URL = "https://demonfirx.github.io/seven-wonders-indonesia/"
+for f in D.rglob("*.html"):
+    t = f.read_text(encoding="utf8"); refs = re.findall(r'(?:src|href|data-full|content)="([^"]+)"', t)+[u.split()[0] for s in re.findall(r'srcset="([^"]+)"', t) for u in s.split(",")]+re.findall(r"url\(([^)]+)\)", t)
+    for s in re.findall(r'<script type="application/json">(.*?)</script>', t): d = json.loads(s); refs += [f"{d['path']}orbit_{i:02}.webp" for i in range(d["orbit"]["n"])]
+    for r in refs:
+        if r.startswith(URL): p = D/r[len(URL):]
+        elif re.match(r"https?:|data:|#", r) or not re.search(r"[/.]", r) or " " in r: continue
+        else: p = f.parent/r
+        a = r.split("#")[1] if "#" in r else None; p = pathlib.Path(str(p).split("#")[0]); p = p/"index.html" if p.is_dir() else p; n += 1
+        if not p.is_file(): bad.append((str(f.relative_to(D)), r))
+        elif a and f'id="{a}"' not in p.read_text(encoding="utf8"): bad.append((str(f.relative_to(D)), r))
+print(n, "references checked,", len(bad), "missing"); [print(*b) for b in bad[:20]]; raise SystemExit(bool(bad))
