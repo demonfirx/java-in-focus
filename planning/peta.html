@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Explore the map · Seven Wonders of Indonesia</title>
-<link rel="icon" href="data:,">
+<title>ODIE. · Explore the map · Seven Wonders of Indonesia</title>
+<link rel="icon" href="../docs/odie.svg">
 <meta name="description" content="Search seven Indonesian landmarks on the map, tilt into 3D, and compare the reconstructed models with mapped outlines.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <link rel="stylesheet" href="peta.css">
@@ -12,13 +12,14 @@
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js" integrity="sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp" crossorigin="anonymous" defer></script>
 <script src="flight/overlay.js" defer></script>
 <script src="peta.js" defer></script>
+<link rel="stylesheet" href="../docs/odie.css">
 </head>
 <body>
 <main aria-label="Explore Indonesia">
   <section id="map" aria-label="Interactive map of the seven wonders"></section>
   <div id="note" role="status">Loading the map…</div>
   <header>
-    <div class="brand"><svg width="42" height="42" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#0a4b43"/><circle cx="31" cy="13.5" r="5" fill="#ffad69"/><path d="m6 31 13-16 9 11 5-6 9 11M9 35h30M15 39h18M15 21h8" stroke="white" stroke-width="2.2" stroke-linejoin="round"/></svg><div>Seven Wonders<small>INDONESIA</small></div></div>
+    <div class="brand"><span class="odie">ODIE<span>.</span></span><div>Seven Wonders<small>INDONESIA</small></div></div>
     <form role="search">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg>
       <input id="q" type="search" placeholder="Search the seven wonders" aria-label="Search by wonder, city or island" autocomplete="off">

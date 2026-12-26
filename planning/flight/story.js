@@ -7,6 +7,7 @@ import {station,carriage,tube} from './transit.js';
 import {createDisplay} from './instruments.js';
 const D=62.3, clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x));
 const lerp=(a,b,x)=>a+(b-a)*x;
+let bridge;
 const times=[0,6.29,9.2,14.18,21.54,28.51,31.42,34.86,37.63,39.99,41.65];
 const keys=['hi','rail','little','melawai','scbd','station','coach','tube','build','plan','kota'];
 const fns={little,station,coach:carriage,tube:()=>tube(0),build:()=>tube(1),plan:()=>tube(2),kota:square};
@@ -20,53 +21,61 @@ function shot(t){
    const b=points.findIndex(p=>t<=p[0]);
    if(b<=0)return points[b<0?points.length-1:0].slice(1);
    const a=points[b-1],c=points[b],w=u(a[0],c[0]);
-   return a.slice(1).map((v,i)=>lerp(v,c[i+1],w))
+   // Monotone cubic interpolation avoids jolts or overshooting the aperture of a door.
+   const prev=points[b-2],next=points[b+1],dt=c[0]-a[0];
+   const slope=(x,y)=>x*y<=0?0:2*x*y/(x+y);
+   return a.slice(1).map((v,j)=>{
+     const i=j+1,rate=(c[i]-v)/dt;
+     const m0=prev?slope((v-prev[i])/(a[0]-prev[0]),rate):rate;
+     const m1=next?slope(rate,(next[i]-c[i])/(next[0]-c[0])):rate;
+     return lerp(v,c[i],ease(w))+dt*w*(1-w)*((1-w)*m0-w*m1)
+   })
  };
  U.scan.value=0;U.wire.value=0;U.heat.value=0;U.blackout.value=0;
  U.rain.value=+(k<5||k===10&&t<54);U.water.value=+(k===2||k===10);
  U.dark.value=+(k!==6);U.air.value=+(k<5||k===10);
- U.intro.value=1-s(2.23,2.91)+s(59.32,61.34);
+ U.intro.value=.23*(1-s(.04,2.46))+.51*s(58.4,60.03);
  U.flash.value=0;
  U.rush.value=0;U.mosaic.value=0;
  for(const cut of [4.89,5.46,6.28,8.46,9.2,10.82,11.45,13.72,14.18,20.05,21.54,26.7,28.51,31.42,34.86,37.63,39.99,41.65,46.66,51.81,57.84]){
    const d=Math.abs(t-cut);
-   U.rush.value=Math.max(U.rush.value,(cut===46.66?.36:.91)*Math.exp(-d*d*8.7));
-   if([5.46,10.82,13.72,20.05,31.42,39.99,46.66].includes(cut))U.mosaic.value=Math.max(U.mosaic.value,1-smooth(d/.23))
+   U.rush.value=Math.max(U.rush.value,(cut===46.66?.36:.91)*Math.exp(-d*d*16.5));
+   if([5.46,10.82,13.72,20.05,31.42,39.99,46.66].includes(cut))U.mosaic.value=Math.max(U.mosaic.value,1-smooth(d/.154))
  }
  if(k===0){
    if(t>57){
-     cam=key([57.84,7,90,129,0,33,-255,61,0],[58.88,0,418,283,0,0,-78,59,0],[60.2,0,1088,285,0,0,-9,58,0],[62.3,0,1920,327,0,0,0,54,0]);
-     U.rush.value=Math.max(U.rush.value,.21*(1-s(58.02,59.6)));
+     cam=key([57.84,...bridge],[58.88,-125,635,498,0,0,-10,56,-7],[60.2,0,1088,285,0,0,-9,58,0],[62.3,0,1920,327,0,0,0,54,0]);
+     U.rush.value=t<58.4?.03:.12*s(58.4,59.1);
    }else{
-     U.scan.value=t<4.61?Math.max(.1,((t-2.21)*863)):0;
-     cam=key([0,-17,1840,525,0,0,-52,59,0],[2.6,0,921,410,0,10,-36,57,0],[3.25,0,556,350,0,0,-40,55,0],[4.15,4,138,230,0,47,-209,56,-1],[4.54,1,82,116,0,30,-298,57,0],[5.51,6,47,-337,0,32,-766,68,-4],[6.29,-4,83,-832,0,17,-1322,72,7]);
+     U.scan.value=t<4.7?470+t*490:0;
+     cam=key([0,-385,1010,801,-109,0,-34,57,-10],[2.6,-125,635,498,0,0,-10,56,-7],[3.25,-66,387,368,0,5,-11,56,-4],[4.15,4,138,230,0,47,-209,56,-1],[4.54,1,82,116,0,30,-298,57,0],[5.51,6,47,-337,0,32,-766,68,-4],[6.29,-4,83,-832,0,17,-1322,72,7]);
      U.rush.value=Math.max(U.rush.value,.14*s(3.05,4.76));
    }
  }else if(k===1){
-   cam=key([6.29,-21,98,526,5,7,312,67,11],[7.37,1,46,171,-2,15,-80,68,-4],[8.32,8,26,-152,-8,16,-386,69,13],[9.2,-24,34,-407,84,1,-520,71,-14]);
-   U.rush.value=Math.max(U.rush.value,.39)
+   cam=key([6.29,-21,98,526,5,7,312,67,11],[7.37,1,41,161,0,15,-80,66,-4],[7.968,5,20,-55,2,16,-149,58,4],[8.32,8,24,-152,-5,16,-386,65,8],[9.2,-24,34,-407,84,1,-520,71,-14]);
+   U.rush.value=Math.max(U.rush.value,.2)
  }else if(k===2){
    cam=key([9.2,1,3.4,13,-1,2.3,-14,71,-6],[10.61,0,2.37,-39,0,2.04,-60,65,4],[10.94,-2.6,1.94,-56,-7,2.2,-59,62,-3],[11.45,.26,2.18,17,0,2,-9,62,0],[12.14,0,1.57,6.58,0,1.03,-8,58,0],[13.43,.066,1.59,6.35,.035,1.04,-8,57,0],[14.18,.07,18.45,4.68,0,1.3,-6,72,-9]);
-   if(t<11.9)U.rush.value=Math.max(.476,U.rush.value)
+   if(t<11.9)U.rush.value=Math.max(.29,U.rush.value)
  }else if(k===3){
    cam=key([14.18,69,170,110,0,0,26,71,15],[15.67,33,345,243,39,0,71,61,0],[18.3,74,308,249,57,0,66,56,-3],[19.96,89,247,223,61,0,61,55,-3],[21.54,83,594,-433,3,28,-719,66,13]);
    U.heat.value=s(17.38,17.92)*(1-s(19.91,20.27))
  }else if(k===4){
-   cam=key([21.54,-55,214,371,1,115,2,64,10],[22.85,-1,196,318,4,124,-43,60,1],[23.85,5,188,168,21,132,-30,60,-4],[24.98,-2,162,111,16,146,-82,58,-3],[25.64,-9,118,68,36,102,-153,64,6],[26.6,-21,188,60,0,0,-163,70,14],[27.64,2,86,-39,0,0,-45,62,-72],[28.51,1,2,-72,0,-1,-78,68,2]);
+   cam=key([21.54,-55,214,371,1,115,2,64,10],[22.85,-1,196,318,4,124,-43,60,1],[23.85,5,188,168,21,132,-30,60,-4],[24.98,-2,162,111,16,146,-82,58,-3],[25.64,-9,118,68,36,102,-153,64,6],[26.6,-21,188,60,0,0,-163,70,14],[27.64,26,91,41,0,0,-21,62,-31],[28.51,1,6,-68,0,1,-91,68,2]);
    U.wire.value=s(23.36,23.81)*(1-s(25.93,26.62))
  }else if(k===5){
-   cam=key([28.51,-1.94,1.73,6,-1.5,1.81,-12,64,0],[29.93,-1.1,1.675,-7.3,-.17,1.55,-26,66,0],[30.58,-1.44,1.622,-11.6,.84,1.64,-22,64,0],[31.42,5.04,1.53,-17.77,7.46,1.57,-18.24,71,2]);
+   cam=key([28.51,-1.94,1.73,6,-1.5,1.81,-12,64,0],[29.93,-1.1,1.675,-7.3,-.17,1.55,-26,66,0],[30.5,-1.63,1.622,-12,-1.11,1.64,-22,62,0],[30.82,-.031,1.58,-14.924,5.27,1.57,-18.28,64,0],[31.11,2.43,1.59,-16.91,5.61,1.5,-18.11,66,0],[31.42,5.97,1.53,-17.89,7.46,1.57,-18.04,71,1]);
  }else if(k===6){
    const z=6-dt*8.51;
    cam=[.041*Math.sin(dt*7),1.53+.031*Math.sin(dt*9),z,0,1.55,z-9,74,1.13*Math.sin(dt*4)];
-   U.rush.value=Math.max(U.rush.value,.26)
+   U.rush.value=Math.max(U.rush.value,.16)
  }else if(k<10){
    const a=dt*53;
    cam=[.026*Math.sin(t*11),-.61,-a,0,-.64,-a-10,k===9?72:70,k===9?dt*11:1.28*Math.sin(t*5)];
-   U.rush.value=Math.max(U.rush.value,.37)
+   U.rush.value=Math.max(U.rush.value,.21)
  }else {
-   U.blackout.value=s(46.56,46.78);
-   cam=key([41.65,7,5,50,0,7,-29,72,6],[42.65,1,3.6,31,0,7.56,-29,54,0],[43.7,-1,2.9,26,0,7.6,-29,51,0],[44.68,6,8,28,0,7,-29,54,0],[45.89,18,18,31,0,7,-28,56,1],[46.61,31,42,49,0,0,-21,57,0],[47.35,21,122,65,0,0,-5,60,-2],[48.87,1,87,47,0,0,-9,51,0],[50.32,0,58,51,0,1,-24,57,0],[51.46,2.6,9.6,20,0,1,-2,48,0],[52.3,2.34,1.79,5,0,.86,.18,43,0],[53.56,2.53,1.628,2.883,-.05,.773,.314,39,0],[54.9,1.636,1.39,2.057,-.066,.79,.303,38,0],[55.63,1.043,1.46,1.43,.032,.871,.192,41,0],[56.53,.54,1.313,.84,.067,.847,.061,43,0],[57.24,-.114,.974,.236,-.15,.882,-.143,42,0],[57.84,-.108,.92,.031,-.11,.901,-.139,34,0]);
+   U.blackout.value=s(46.46,46.97);
+   cam=key([41.65,7,5,50,0,7,-29,72,6],[42.65,1,3.6,31,0,7.56,-29,54,0],[43.7,-1,2.9,26,0,7.6,-29,51,0],[44.68,6,8,28,0,7,-29,54,0],[45.89,18,18,31,0,7,-28,56,1],[46.61,31,42,49,0,0,-21,57,0],[47.35,21,122,65,0,0,-5,60,-2],[48.87,1,87,47,0,0,-9,51,0],[50.32,0,58,51,0,1,-24,57,0],[51.46,2.6,9.6,20,0,1,-2,48,0],[52.3,2.34,1.79,5,0,.86,.18,43,0],[53.56,2.53,1.628,2.883,-.05,.773,.314,39,0],[54.9,1.636,1.39,2.057,-.066,.79,.303,38,0],[55.63,1.043,1.46,1.43,.032,.871,.192,41,0],[56.53,.398,1.247,.739,-.123,.87,-.112,40,0],[57.04,-.035,1.019,.412,-.15,.88,-.137,36,0],[57.52,-.147,.944,.243,-.149,.882,-.137,35,0],[57.84,-.149,.939,.221,-.149,.882,-.137,35,0]);
  }
  return {cam,k};
 }
@@ -82,11 +91,11 @@ void main(){
  float r=length(d);
  float jump=h(vec2(floor(tex.y*18.),floor(sec*22.)));
  float shift=mosaic*step(.48,jump);
- vec2 coord=tex+vec2((jump-.5)*.16*shift,0.);
+ vec2 coord=tex+vec2((jump-.5)*.063*shift,0.);
  vec3 c=texture2D(img,coord).rgb;
  if(rush>.01){
    for(int i=1;i<12;i++){
-    c+=texture2D(img,coord-d*float(i)*rush*.021).rgb;
+    c+=texture2D(img,coord-d*float(i)*rush*.0135).rgb;
    }
    c/=12.;
  }
@@ -98,7 +107,7 @@ void main(){
  c+=max(vec3(0.),m-.185)*.41;
  vec3 haze=textureLod(img,tex,6.).rgb;
  c+=.23*max(vec3(0.),haze-.15);
- c=mix(c,textureLod(img,tex,1.).rgb,.136);
+ c=mix(c,textureLod(img,tex,1.).rgb,.071);
  c=mix(vec3(dot(c,vec3(.27,.55,.18))),c,.884);
  c+=max(vec3(0.),textureLod(img,tex,2.).rgb-.39)*.39;
  if(rain>.01){
@@ -122,7 +131,7 @@ void main(){
  }
  c=pow(max(vec3(0.),c),vec3(.973));
  c*=1.056-.75*r*r;
- c+=.033*(h(gl_FragCoord.xy+vec2(sec,0.))-.5);
+ c+=.022*(h(gl_FragCoord.xy+vec2(sec,0.))-.5);
  gl_FragColor=vec4(c,1.);
 }`;
 export function createFilm(renderer,enter,exit){
@@ -136,21 +145,32 @@ export function createFilm(renderer,enter,exit){
  effects.add(quilt);
  let started=0,live=false,still=false,hold=-1,data,previous,token=0,prepared=false;
  const cache=new Map();
- const clips=[];
- function capture(slot){
-   if(!clips[slot]){
-     const canvas=document.createElement('canvas');canvas.width=576;canvas.height=324;
-     canvas.getContext('2d').drawImage(renderer.domElement,0,0,576,324);clips[slot]=canvas
-   }
- }
- function timeline(t){
-   const i=t<55.85?Math.min(15,Math.floor((t-52)*4)):t<56.58?16:Math.min(15,Math.floor((t-56.58)*14));
-   return clips[Math.max(0,i)]||clips[8]
+ let monitor;
+ // Render a second, wide gate. A portrait camera sees only the centre of
+ // the laptop panel. Its field of view must match the first frame outside it.
+ function capture(){
+   const aspect=.407/.251,w=1280,h=Math.round(w/aspect);
+   const oldAspect=camera.aspect,oldFov=camera.fov;
+   const fov=56*(oldAspect<1?1.34:1);
+   camera.aspect=aspect;
+   camera.fov=360/Math.PI*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,oldAspect/aspect));
+   camera.updateProjectionMatrix();
+   const out=new T.WebGLRenderTarget(w,h);
+   frameOut.setSize(w,h);renderer.setRenderTarget(frameOut);renderer.render(scene,camera);
+   renderer.setRenderTarget(out);renderer.render(effects,flat);
+   const bytes=new Uint8Array(w*h*4);renderer.readRenderTargetPixels(out,0,0,w,h,bytes);
+   renderer.setRenderTarget(null);out.dispose();
+   const plane=document.createElement('canvas');plane.width=w;plane.height=h;
+   const ctx=plane.getContext('2d'),image=ctx.createImageData(w,h);
+   for(let i=0;i<h;i++)image.data.set(bytes.subarray(i*w*4,(i+1)*w*4),(h-i-1)*w*4);
+   ctx.putImageData(image,0,0);monitor=plane;
+   frameOut.setSize(U.res.value.x,U.res.value.y);
+   camera.aspect=oldAspect;camera.fov=oldFov;camera.updateProjectionMatrix()
  }
  const ui=createDisplay(seek,leave);
  function clear(){
    for(const value of cache.values())destroy(value);
-   cache.clear();clips.length=0;scene.clear();previous=null;
+   cache.clear();monitor=null;scene.clear();previous=null;
    frameOut.dispose();mirror.dispose();data=null;prepared=false
  }
  function leave(){
@@ -180,18 +200,26 @@ export function createFilm(renderer,enter,exit){
    hold=t;
    let {cam,k}=shot(t);
    const set=build(k);
-   if(set.title)set.title.visible=t<5.22||t>57.84;
+   set.animate?.(t);
    if(previous!==set){
      previous=set;scene.clear();scene.add(sky,set.world);if(set.floor)scene.add(set.floor);
-     for(const [i,s] of cache)if(i!==k&&i!==0&&i!==k+1&&!(i===2&&k===0&&t<6.29)){
+     for(const [i,s] of cache)if(i!==k&&i!==0&&i!==k+1&&!(i<=3&&i>k&&t<14.18)){
        destroy(s);cache.delete(i)
      }
    }
    U.sec.value=U.clock.value=t;
    camera.position.set(...cam.slice(0,3));camera.lookAt(...cam.slice(3,6));camera.rotateZ(cam[7]*Math.PI/180);
    camera.near=k===10&&t>54?.005:k===2||k===5||k===6?.032:.17;
-   camera.fov=Math.min(108,cam[6]*(camera.aspect<1?1.38:1));camera.updateProjectionMatrix();
-   if(t>=52&&t<57.84)set.display?.(timeline(t),t);
+   camera.fov=Math.min(108,cam[6]*(camera.aspect<1?(t>54&&t<57.84?1.31:1.34):1));camera.updateProjectionMatrix();
+   if(t>57.05&&t<57.84){
+     // End with the screen at the exact fit distance, including portrait mode.
+     U.rush.value*=1-ease((t-57.05)/.34);
+     const fit=Math.min(.124,.201/camera.aspect)/Math.tan(camera.fov*Math.PI/360);
+     const d=ease((t-57.05)/.75);
+     camera.position.lerp(new T.Vector3(-.149,.882+Math.sin(.157)*fit,-.137+Math.cos(.157)*fit),d);
+     camera.lookAt(-.149,.882,-.137);
+   }
+   if(t>=51.8&&t<57.84)set.display?.(monitor,t);
    if(set.floor){
      set.floor.visible=false;set.world.scale.y=-1;U.reflecting.value=1;
      renderer.setRenderTarget(mirror);renderer.render(scene,camera);
@@ -199,8 +227,7 @@ export function createFilm(renderer,enter,exit){
    }
    renderer.setRenderTarget(frameOut);renderer.render(scene,camera);
    renderer.setRenderTarget(null);renderer.render(effects,flat);
-   if(t>=2.55&&t<4.55)capture(Math.floor((t-2.55)*8));
-   if(t>=12.32&&t<13.34)capture(16);
+
    ui.draw(t,k,camera,data.count);
    const next=k+1;
    if(!still&&next<times.length&&times[next]-t<2.42&&times[next]>t&&!cache.has(next))build(next)
@@ -210,23 +237,28 @@ export function createFilm(renderer,enter,exit){
    live=true;still=frozen;const ticket=++token;
    enter();size();ui.open();
    try{
-     const raw=await districts();
+     const [raw]=await Promise.all([districts(),document.fonts.load('900 32px Montserrat').catch(()=>[])]);
      if(!live||ticket!==token)return;
      data=raw;build(0);
-     // Assemble the two heaviest follow-up sets before starting the clock.
+     // Assemble the first district changes before starting the clock.
      if(!still&&pos<5){
        build(1);
        // Prime the reflective floor shader and upload street meshes once
        // before the timed pass, with a small offscreen framebuffer.
        const street=build(2);
        const warm=new T.WebGLRenderTarget(96,54);
-       scene.add(street.world,street.floor);
        camera.position.set(0,1.6,6.6);camera.lookAt(0,1.54,-8);
-       renderer.setRenderTarget(warm);renderer.render(scene,camera);
+       renderer.setRenderTarget(warm);
+       for(const stage of [build(1),street,build(3)]){
+         scene.clear();
+         scene.add(stage.world);
+         if(stage.floor)scene.add(stage.floor);
+         renderer.render(scene,camera);
+       }
        renderer.setRenderTarget(null);scene.clear();warm.dispose()
      }
      prepared=true;
-     draw(3.64);capture(8);draw(pos);
+     bridge=shot(3.64).cam;draw(3.64);capture();draw(pos);
      started=performance.now()/1000-pos;ui.sync(pos)
    }catch(error){console.error(error);leave()}
  }

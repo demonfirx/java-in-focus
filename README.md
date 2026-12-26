@@ -1,12 +1,16 @@
-# Seven Wonders of Indonesia · 3D Atlas
+# ODIE. — Jakarta · Night Search
 
-[![Jakarta after dark in the interactive atlas](docs/img/atlas.jpg)](https://demonfirx.github.io/seven-wonders-indonesia/)
+[![ODIE. — Jakarta Night Search](docs/img/jakarta-night.jpg)](https://demonfirx.github.io/seven-wonders-indonesia/)
 
 **[Fly over Jakarta](https://demonfirx.github.io/seven-wonders-indonesia/)** · [MRT Istora](https://demonfirx.github.io/seven-wonders-indonesia/?at=28.51) · [Kota Tua](https://demonfirx.github.io/seven-wonders-indonesia/?at=41.65) · [Search the map](https://demonfirx.github.io/seven-wonders-indonesia/peta.html) · [Compare the seven](https://demonfirx.github.io/seven-wonders-indonesia/collection.html#scale)
 
-One window is still lit in Kota Tua. Start above the fountain at Bundaran HI, descend into the rain at Blok M and follow the MRT beneath the city. The search ends at a laptop in Fatahillah Square.
+A yellow light moves across Jakarta. Look for it in the rain under the lanterns of Blok M, trace its reflection across the glass towers of SCBD and board the last carriage at Istora. In Fatahillah Square, one desk lamp stays on.
 
-**Night Search** is a 62.3-second, real-time WebGL interpretation of the supplied *Jakarta, rebuilt in code* film. The scenes run in the browser. The reference footage and soundtrack are not hosted here. All people, matches, scan counts, speed and clock readings are fictional. The scene cuts compress distance and time. The sequence includes fast camera movement and brief glitch effects. [Skip straight to the atlas](https://demonfirx.github.io/seven-wonders-indonesia/#monas).
+**[Copy the English voice script](https://demonfirx.github.io/seven-wonders-indonesia/voice.html)** · [Plain text](docs/jakarta.txt)
+
+The voice sheet has a continuous reading and 21 individual cues. It copies text to the clipboard. Use the start times to align a new voice with each shot.
+
+**Night Search** is a 62.3-second, real-time WebGL interpretation of the supplied *Jakarta, rebuilt in code* film. The scenes run in the browser. The original footage and soundtrack stay private. The people, light trail, laptop route diagram and instrument readings are fictional. Cuts compress distance and time. The sequence includes fast camera movement and brief glitch effects. [Skip straight to the atlas](https://demonfirx.github.io/seven-wonders-indonesia/#monas).
 
 The atlas features Monas, Borobudur, Prambanan, Toraja, Lake Toba, Padar and Kelimutu. These are our seven picks.
 
@@ -24,7 +28,8 @@ The story has its own sets. Four OpenStreetMap extracts supply detailed footprin
 
 - `data/city.py` fetches the extracts with Overpass and regenerates the compressed packet in `planning/flight/blocks.js` from © OpenStreetMap contributors under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Decode its base64 payload and decompress gzip to get the derived JSON. Coordinates are local metres. Regenerating a newer snapshot may change the geometry.
 - `planning/flight/story.js` contains the shot list, camera curves, reflection pass and final grade. `studio.js`, `district.js`, `street.js`, `cast.js` and `transit.js` build the sets. The laptop reuses earlier views from this same render.
-- `instruments.js` draws the overlay. `lines.json` contains timed radio lines transcribed from the reference. The replacement radio voice uses [Piper en_US-john-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/john/medium) with procedural rain and transit noise. To regenerate locally, run `python planning/flight/voice.py PIPER_PATH MODEL_ONNX_PATH FFMPEG_PATH`.
+- `instruments.js` draws the overlay. `lines.json` supplies the new yellow-light story, captions and voice sheet. The preview uses [Piper en_US-john-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/john/medium) with procedural rain, rail noise and keystrokes. To regenerate locally, run `python planning/flight/voice.py PIPER_PATH MODEL_ONNX_PATH FFMPEG_PATH`.
+- Run `node tests/jakarta.cjs` with `ATLAS_URL` set to the site root including the trailing slash to check the script, mobile layout and cinematic transitions.
 - For camera checks, use `?frame=390` for the 13-second mark at 30 fps, or `?at=12.9` to enter the moving scene. These are reference timestamps. Actual display frame rate depends on the browser.
 
 ## Two views of the same places
@@ -97,5 +102,8 @@ The code is under the [MIT licence](LICENSE). Data and libraries retain their ow
 - Ground colour: [Sentinel-2 cloudless](https://s2maps.eu) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2016 & 2017, CC BY 4.0.
 - Rays: [Intel Embree](https://www.embree.org/), Apache 2.0.
 - Letters: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License.
+- The ODIE. wordmark and interface use [Montserrat](docs/OFL-Montserrat.txt) from Fontsource. The display weight is 900 with −0.05 em tracking.
+- Jakarta Department of Culture references for [the shutters, dormers and roof of Museum Sejarah Jakarta](https://dinaskebudayaan.jakarta.go.id/cagar-budaya/bangunan/museum-sejarah-jakarta/) and [the waving figures at Bundaran HI](https://dinaskebudayaan.jakarta.go.id/content/bukudigital_2026/buku-Henk-Ngantung-Dari-Karier-Artistik-Hingga-Politik-%28upload%20ISBN%29.pdf#page=119).
+- [MRT Jakarta, Istora Mandiri](https://landingpage-dev.jakartamrt.co.id/id/info-terkini/stasiun-istora-mandiri-sediakan-akses-sepeda-nonlipat) provides station context.
 
 Sources for every fact are listed on each wonder's page.

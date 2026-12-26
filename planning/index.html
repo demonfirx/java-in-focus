@@ -3,14 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Night Search · Seven Wonders of Indonesia 3D Atlas</title>
-<meta name="description" content="Cross Jakarta by night from Blok M to Fatahillah Square, and explore six more Indonesian landmarks in interactive 3D.">
+<title>ODIE. — Jakarta · Night Search</title>
+<meta name="description" content="One yellow light is missing from the map. Follow it from Blok M to Fatahillah Square in ODIE’s interactive Jakarta, then explore seven Indonesian landmarks.">
 <meta name="theme-color" content="#0e0d16">
-<meta property="og:title" content="Seven Wonders of Indonesia · 3D Atlas">
-<meta property="og:image" content="https://demonfirx.github.io/seven-wonders-indonesia/img/atlas.jpg">
+<meta property="og:title" content="ODIE. — Jakarta · Night Search">
+<meta property="og:image" content="https://demonfirx.github.io/seven-wonders-indonesia/img/jakarta-night.jpg">
 <link rel="canonical" href="https://demonfirx.github.io/seven-wonders-indonesia/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2315131e'/%3E%3Cpath d='M8 8h17L13 27' stroke='%23ff8760' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="../docs/odie.svg">
+
 <link rel="stylesheet" href="flight/survey.css">
+<link rel="stylesheet" href="../docs/odie.css">
 </head>
 <body>
 <canvas id="world" tabindex="0" aria-label="3D scene. Drag or use arrow keys to orbit, scroll or use plus and minus to zoom."></canvas>
@@ -20,20 +22,20 @@
  <button id="cutMenu" aria-expanded="false" aria-controls="chapters">Scenes</button>
  <button id="skip">Explore atlas ↗</button>
  <div id="chapters" hidden>
-   <strong>Jakarta · Night search</strong>
+   <strong><span class="odie">ODIE<span>.</span></span> &nbsp; Jakarta / Night Search</strong>
    <button data-cut="0">00:00　Bundaran HI</button><button data-cut="6.3">00:06　MRT Line 1</button>
    <button data-cut="9.2">00:09　Blok M</button><button data-cut="14.18">00:14　Melawai</button>
    <button data-cut="21.54">00:21　SCBD</button><button data-cut="28.51">00:28　Istora</button>
-   <button data-cut="31.42">00:31　Inside the MRT</button><button data-cut="34.86">00:35　Tunnel</button>
-   <button data-cut="41.65">00:42　Kota Tua</button><button data-cut="51.7">00:52　One light</button>
-   <p>Fictional sequence. People, search results and readings are simulated.</p>
+   <button data-cut="31.42">00:31　Last carriage</button><button data-cut="34.86">00:35　Tunnel</button>
+   <button data-cut="41.65">00:42　Kota Tua</button><button data-cut="51.7">00:52　The desk lamp</button>
+   <p>A fictional search. Route, light traces and readings are simulated.</p>
  </div>
 </section>
 <div id="glass"  aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="notice" role="status">Preparing the city…</div>
 <dialog id="sharing"><form method="dialog"><label for="link">Link to this view</label><input id="link" readonly><button>Close</button></form></dialog>
 <header>
-  <div class="title"><span class="brand">Seven Wonders &nbsp;/&nbsp; Indonesia</span><h1>Jakarta</h1><p id="tag">Monas · Merdeka Square</p></div>
+  <div class="title"><span class="brand"><span class="odie">ODIE<span>.</span></span></span><h1>Jakarta</h1><p id="tag">Monas · Merdeka Square</p></div>
   <div id="bearing" aria-label="Camera bearing"><span></span><b>▲</b><output id="compass"></output></div>
   <div id="tele"><time></time><p id="coord"></p><span id="alt"></span></div>
 </header>
@@ -53,7 +55,7 @@
 </div>
 <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="../docs/collection.html#how" target="_blank" rel="noopener">Data credits</a> · <span id="basis">Simulated lighting &amp; skyline</span></footer>
 <dialog id="locator" aria-label="Search the seven wonders">
-  <div class="mapHead"><b>Seven Wonders · Indonesia</b><button id="closeMap">Back to 3D &nbsp; ×</button></div>
+  <div class="mapHead"><b><span class="odie">ODIE<span>.</span></span><span>Indonesia</span></b><button id="closeMap">Back to 3D &nbsp; ×</button></div>
   <iframe title="OpenStreetMap explorer" id="pick"></iframe>
 </dialog>
 <noscript><a href="../docs/collection.html">Open the illustrated collection</a></noscript>

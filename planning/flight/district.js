@@ -83,7 +83,15 @@ function road(s,l,x,z,len,elevated=false){
        const px=x+side*(4.1+j*3.6);
        box(px,.18,z+i,.13,.04,6,0x8d7c65,9);
        const carz=z+i+rand()*8;
-       box(px-1.63*side,.91,carz,1.82,1.43,4.3,pick(blue),2);
+       if(!elevated&&Math.abs(carz)<50&&x===0)continue;
+       const cx=px-1.63*side,coat=pick(blue);
+       box(cx,.59,carz,1.85,.755,4.42,coat,2);
+       box(cx,1.071,carz,1.639,.599,2.887,0x272631,7);
+       box(cx,1.414,carz,1.62,.116,2.22,coat,2);
+       for(const v of [-1,1]){
+          box(cx+v*.624,.724,carz+side*2.223,.41,.126,.06,0xffedce,1);
+          box(cx+v*.624,.719,carz-side*2.223,.43,.126,.06,0xff2f26,1)
+       }
        for(const a of [-1,1])l.point(px-1.63*side+a*.62,.81,carz+2.31,side===1?1:2,1.13);
      }
    }
@@ -109,13 +117,96 @@ function tower(s,l,x,z,w,d,h,urban){
    box(x+w*.5*a,h/2,z+d*.5*b,.39,h,.38,0x8a97b1,2);
    l.point(x+w*.5*a,h+1,z+d*.5*b,4,2);
  }
+ if(urban){
+   for(let i=1;i<h/3.62;i++){
+      box(x,i*3.62,z,w+.25,.112,d+.25,0x778797,2);
+   }
+   for(const a of [-1,1]){
+      for(let j=-4;j<=4;j++){
+        box(x+j*w*.103,h*.5,z+a*d*.503,.279,h,.26,0x35465d,2);
+        box(x+a*w*.502,h*.5,z+j*d*.103,.267,h,.28,0x34435c,2);
+      }
+      for(let f=-1;f<=1;f++)box(x+a*w*.502,h*.825,z+f*d*.425,.2,h*.35,.22,0x648491,1);
+   }
+   box(x,h-4.5,z,w+.35,.318,d+.32,0xffcc83,1)
+ }
  if(urban)for(let j=0;j<2;j++){
    const y=h-j*1.02;
    box(x,y,z,w+.24,.135,d+.25,0x666985,1)
  }
  cyl(x,h+10,z,.38,18,0x46424e);l.point(x,h+19,z,4,1.55)
 }
+// Six linked cars. The camera and the carriage lights converge near Blok M.
+function elevatedTrain(s) {
+ const train=set('northbound');
+ const {box,cyl}=train;
+ for(let car=0;car<6;car++){
+   const z=-car*20.2, blue=0x2559a3;
+   const put=(x,y,u,w,h,d,c,k=5)=>box(x+2.18,y,z+u,w,h,d,c,k);
+   put(0,15.83,0,2.93,3.09,19.73,0xe7ebe9);
+   put(0,17.44,0,2.77,.16,19.44,0xb9c5cc,2);
+   put(0,14.69,0,2.96,.46,19.72,blue);
+   for(const side of [-1,1]){
+     put(1.48*side,16.18,0,.075,1.17,19.68,0x202633,7);
+     for(let j=-6;j<=6;j++){
+       const d=j*1.47;
+       put(1.521*side,16.19,d,.039,.95,1.17,0xffedc5,1);
+       put(1.551*side,15.96,d,.03,.39,.29,0x17273a);
+     }
+     for(let j of [-7.4,-2.5,2.5,7.4]){
+       put(1.54*side,15.76,j,.071,2.49,1.58,0xadb7c3);
+       for(const dz of [-.36,.36])put(1.59*side,16.17,j+dz,.04,1.01,.568,0x293e56,7);
+       put(1.59*side,15.79,j,.036,2.44,.024,0x222b30);
+     }
+     for(let a of [-7.2,7.2])put(1.01*side,14.07,a,.673,.45,2.3,0x262530);
+     put(1.15*side,17.54,0,.105,.12,19.48,0x97a1ae,2);
+   }
+   for(let n of [-4.5,4.5]){
+     put(0,17.67,n,1.59,.32,4.08,0x7d858c);
+     for(let q=-6;q<=6;q++)put(0,17.85,n+q*.26,1.36,.04,.14,0x434954);
+   }
+   if(car!==0)put(0,15.97,10.1,2.73,2.74,.47,0x191e23);
+ }
+ box(2.18,16.12,9.87,2.71,1.75,.221,0x111928,7);
+ box(2.18,15.03,9.88,2.879,.76,.228,0x234fa7,5);
+ for(let k of [-1,1])box(2.18+k*.941,15.128,10.03,.48,.19,.094,0xffefcd,1);
+ const {world}=train.finish();s.world.add(world);
+ return t=>{world.position.z=-155+(t-6.29)*17}
+}
+
+// The two waving figures share one plinth. Their scale is measured to the upraised hand.
+function welcome(s,l){
+ const {oval,cyl,beam,box}=s;
+ cyl(0,.98,0,31,.35,0x233a46,7);
+ for(let i=0;i<96;i++){
+   const a=i*Math.PI/48;
+   const r=23.2;
+   const h=1.7+1.1*Math.max(0,Math.cos(a*6));
+   beam([Math.cos(a)*r,1.12,Math.sin(a)*r],[Math.cos(a)*(r-1),h+1,Math.sin(a)*(r-1)],.089,0xb4d4eb,1);
+   l.point(Math.cos(a)*r,1.24,Math.sin(a)*r,1,.51);
+ }
+ for(let i=0;i<4;i++)box(0,1.31+i*.53,0,12-i*1.44,.53,9-i,0x847260,2);
+ for(let x of [-1.8,1.8])box(x,11.46,0,1.65,18,2.1,0xc29d72,1);
+ box(0,20.65,0,6.82,1.2,3.61,0xfab876,1);
+ for(const k of [-1,1]){
+   const bronze=0xb57d4c,x=k*.84;
+   oval(x,24.74,0,1.32,2.24,.882,bronze,2);
+   oval(x,26.21,.13,.82,1.01,.87,bronze,2);
+   beam([x,25.65,.08],[x,26.12,.12],.242,bronze);
+   for(const j of [-1,1]){
+     beam([x+.26*j,24.42,0],[x+.47*j,22.61,.38*j],.233,bronze,2);
+     beam([x+.47*j,22.61,.38*j],[x+.55*j,21.28,.56*j],.18,bronze,2);
+   }
+   beam([x,25.36,.05],[k*1.981,26.45,.35],.213,bronze,2);
+   beam([k*1.981,26.45,.35],[k*2.5,28.03,.5],.159,bronze,2);
+   oval(k*2.5,28.04,.5,.416,.48,.26,bronze,2);
+   beam([x,25.39,0],[k*.34,24.56,.926],.163,bronze,2);
+ }
+ for(let j=0;j<7;j++)oval(-.324+j*.087,25.35+.24*Math.sin(j),1.03,.262,.28,.34,0xad7952,2)
+}
+
 export function city(data,id){
+ let animate;
  const s=set(id),l=sparkles(s.world),{box,cyl}=s;
  let {roads,buildings}=data[id==='rail'?'hi':id];
  const hi=id==='hi'||id==='rail',biz=id==='scbd';
@@ -171,15 +262,14 @@ export function city(data,id){
      tower(s,l,side*(139+rand()*56),z,40+rand()*42,38+rand()*37,h,false)
    }
    road(s,l,0,-260,1800,id==='rail');
+   if(id==='rail')animate=elevatedTrain(s);
    if(id==='hi'){
      cyl(0,.4,0,49,1,0x15151e,9);cyl(0,.96,0,22,.25,0x233340,7);
      for(let i=0;i<120;i++){
        const a=i*Math.PI/60;
        for(const r of [19,36,43])l.point(r*Math.sin(a),1.65,r*Math.cos(a),r===19?1:0,.95);
      }
-     for(let x of [-1.8,1.8])box(x,12,0,1.65,23,2,0xe4b993,1);
-     box(0,24,0,6,1.2,3,0xfab876,1);
-     for(let x of [-1,1]){cyl(x,26,0,.6,4,0x946e4b);s.oval(x,28.5,0,1,1.2,1,0xd69c60)}
+     welcome(s,l);
      for(let j=-15;j<11;j++)for(const side of [-1,1]){
        const zz=j*26+154;
        if(Math.abs(zz)>92)box(side*(45+rand()*18),0,zz,24,15+rand()*26,24,pick(blue),8);
@@ -188,8 +278,6 @@ export function city(data,id){
        const x=-178-i*106,z=-97+i*23;
        box(x,6.6,z,85,13,56,pick(blue),8);
      }
-     const title=s.sign('JAKARTA',0,57,-388,183,43,'rgba(0,0,0,0)','#ffdcbb');
-     title.material.transparent=true;title.material.opacity=.9;title.material.depthWrite=false;
    }
  }
  if(biz){
@@ -207,5 +295,5 @@ export function city(data,id){
      const z=j*67;for(let i=-42;i<42;i++)l.point(i*11,2,z+rand()*3,0,.45);
    }
  }
- l.bake();const result=s.finish();if(id==='hi')result.title=s.world.children.find(o=>o.isMesh&&o.material.map);return result
+ l.bake();return {...s.finish(),animate}
 }

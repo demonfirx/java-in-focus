@@ -1,0 +1,17 @@
+@font-face{font-family:Montserrat;src:url(montserrat.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--yellow:#fdc700}
+body,button,input,select,output,textarea{font-family:Montserrat,Arial,sans-serif}
+.odie{display:inline-block;white-space:nowrap;color:#fff;font:900 24px/1 Montserrat,Arial,sans-serif;letter-spacing:-.05em;font-stretch:normal;text-transform:uppercase;text-shadow:none}
+.odie span{color:var(--yellow)}
+.bar>a:first-child,.mapHead b{display:flex;align-items:center;gap:16px;white-space:nowrap}
+.bar>a:first-child{font-weight:700;font-size:13px}
+.bar .odie,.mapHead .odie{font-size:26px}
+.bar nav{font-size:14px}
+.bar{background:linear-gradient(#07080bba,transparent)}
+.bar a:hover .odie{color:white}
+h1,h2,h3,.big,.dim b{font-family:Montserrat,Arial,sans-serif;font-weight:900;font-stretch:normal;letter-spacing:-.055em}
+.hero h1{font-size:clamp(2.6rem,8.2vw,8.1rem);max-width:14ch;line-height:.94}
+.page .hero h1{font-size:clamp(2rem,10vw,9rem);line-height:.92;overflow-wrap:anywhere}
+.brand .odie{background:#0a0b0e;border-radius:5px;padding:8px 10px}
+@media(max-width:1060px){.bar>a:first-child .collectionName{display:none}}
+@media(max-width:680px){.bar>a:first-child{gap:8px}.bar .odie{font-size:23px}.bar nav{font-size:12px}.bar nav a:not(.keep){display:none}.bar .keep{white-space:nowrap}.page .hero h1{font-size:11vw}.hero h1{font-size:clamp(2rem,10.3vw,4.4rem)}.brand .odie{font-size:18px;padding:5px 7px}.mapHead .odie{font-size:20px}}

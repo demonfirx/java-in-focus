@@ -18,7 +18,7 @@ varying vec4 pigment;varying vec3 n,p;
 uniform float sec;
 void main(){
  vec3 pt=position;
- if(tint.a==13.&&position.x<0.&&position.y<.84&&position.y>.71){
+ if(tint.a==21.&&position.x<0.&&position.y<.84&&position.y>.71){
    pt.y+=.006*sin(sec*17.+pt.x*175.);
  }
  vec4 world=modelMatrix*vec4(pt,1.);
@@ -35,7 +35,7 @@ void main(){
  float dist=length(cameraPosition-P);
  vec3 L=normalize(vec3(.46,.74,.34));
  float light=max(dot(L,N),0.);
- float rim=pow(1.-abs(dot(N,V)),3.);
+ float rim=pow(clamp(1.-abs(dot(N,V)),0.,1.),3.);
  float k=floor(pigment.a+.5);
  vec3 rgb=pigment.rgb/255.;
  float grit=noise(P.xz*3.+P.y*2.)-.5;
@@ -76,10 +76,27 @@ void main(){
  }
  if(k==9.)c=rgb*(.8+grit*.25);
  if(k==10.)c=rgb*(.9+.13*grit);
+ if(k==19.){
+   // Segment joints, damp concrete and bolt recesses inside the tunnel.
+   vec2 uv=vec2(P.z*.7,atan(P.y,P.x)*1.91);
+   float joint=max(line(uv.x,.016),line(uv.y,.012));
+   float wet=noise(uv*vec2(1.7,8.))*.29+grit*.14;
+   float lamp=pow(.5+.5*cos(P.z*.79),6.)*.48;
+   c=rgb*(.52+.34*light+wet+.6*lamp)*(1.-.61*joint)+lamp*vec3(.32,.196,.067)*max(.02,P.y*.24);
+   c+=pow(max(0.,cos(P.z*.42)),7.)*max(0.,1.-abs(P.x)*.341)*.14;
+ }
+ if(k==20.){
+   float stripe=line(P.y*5.,.064);
+   c=rgb*(.67+light*.45-.39*stripe+.14*grit)+.07*rim;
+ }
  if(k==16.){
    float glint=.5+.5*cos(P.z*1.308+N.y*2.9);
    float stripe=pow(.5+.5*cos(P.y*5.04+P.z*.1),7.);
-   c=rgb*(.456+.12*glint)+.092*stripe+.031*grit;
+   float passing=pow(.5+.5*sin(P.z*.67-sec*8.4),10.);
+   c=rgb*(.377+.12*glint)+.092*stripe+.031*grit;
+   c+=vec3(.11,.16,.23)*passing+.078*rim;
+   c+=vec3(.27,.194,.082)*passing*step(.37,hash(floor(P.zy*vec2(.33,4.1))));
+
  }
  if(k==17.)c=rgb*(.96+.072*grit-.2*line(P.y*16.,.038))+.014*rim;
  if(k==18.)c=rgb*(.32+.48*light+.15*grit);
@@ -102,7 +119,13 @@ void main(){
    c=mix(c,c*vec3(.63,.727,.75),sector*wire);
  }
 
- if(k==11.)c=rgb*(.46+.12*grit+.63*(.5+.5*cos(P.x*1.9))*exp(-P.y*.175));
+ if(k==11.){
+   float lightWell=.5+.5*cos(P.x*2.585);
+   float patina=noise(P.xy*vec2(.6,.17));
+   c=rgb*(.77+.14*grit+.14*patina+.6*lightWell*exp(-P.y*.176));
+   c*=1.-.28*line(P.y*1.54,.036)*step(6.75,abs(P.x));
+   c+=vec3(.09,.085,.076)*rim;
+ }
  if(k==12.)c=rgb*(.75+.43*light+.38*rim);
  if(blackout>0.){
    float nearDesk=exp(-2.88*length((P-vec3(.32,1.13,-.11))*vec3(1.,1.23,1.)));
@@ -119,9 +142,19 @@ void main(){
    if(k==18.)c=vec3(.24,.26,.29)*(.36+light)+.37*high+.07*rim;
    if(P.y<.2)c*=.64+P.y;
 
+   if(k==3.)c=min(c*.49,vec3(.89,.634,.434));
+   if(k==12.)c=c*.68;
+   float keyLight=max(0.,dot(N,normalize(vec3(-.18,.92,-.133)-P)));
+   c+=vec3(.18,.29,.43)*keyLight*exp(-3.5*length(vec3(-.18,.92,-.133)-P));
    if(k==13.)c=rgb;
  }
  if(k==13.)c=rgb*1.08;
+ if(k==21.)c=rgb*(.482+.29*light+.23*grit)+vec3(.14,.083,.039)*rim;
+ if(k==22.)c=rgb*(.36+.25*light+.08*grit)+.055*rim+rgb*vec3(.18,.25,.41)*max(N.z,0.);
+ if(k==3.&&blackout<.1){
+   float wrap=.7+.38*max(dot(N,vec3(.46,.617,-.56)),0.);
+   c=c*wrap+vec3(.099,.046,.018)*rim;
+ }
  float radius=length(P.xz);
  if(scan>0.){
    float edge=scan-radius;
@@ -131,6 +164,21 @@ void main(){
  if(air>0.)c=mix(c,mix(vec3(.22,.151,.157),vec3(.081,.113,.18),blackout),1.-exp(-dist*.00046*air));
  gl_FragColor=vec4(c,1.);
 }`});
+const commuter=new T.ShaderMaterial({
+  side:T.DoubleSide,uniforms:U,fragmentShader:stone.fragmentShader,
+  vertexShader:stone.vertexShader.replace("vec3 pt=position;",`
+   vec3 pt=position;
+   float time=min(sec,12.1)+max(sec-13.58,0.)-12.1;
+   float beat=7.21*time+modelMatrix[3].x*2.11;
+   float knee=1.-smoothstep(.03,.91,pt.y);
+   float side=sign(pt.x);
+   float stride=sin(beat)*side;
+   float swing=step(.178,abs(pt.x))*smoothstep(.65,.82,pt.y)*(1.-smoothstep(.88,1.35,pt.y));
+   pt.z+=knee*stride*.222-stride*.104*swing+time*.93;
+   pt.y+=.021*(1.-knee)*sin(2.*beat)+.077*knee*max(0.,cos(beat)*side);
+   pt.x+=.012*sin(beat)*smoothstep(.5,1.22,pt.y);
+  `)
+});
 const ground=new T.ShaderMaterial({uniforms:U,vertexShader:`
 varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:noise+`
 varying vec3 p;uniform sampler2D mirrorImage;uniform vec2 res; uniform float sec,water,blackout,dark;
@@ -138,7 +186,8 @@ void main(){
  vec2 uv=gl_FragCoord.xy/res,xy=p.xz;
  float r=length(cameraPosition-p);
  float puddle=noise(xy*.8)*.44+noise(xy*.18)*.42+noise(xy*5.)*.14;
- float d=(noise(xy*vec2(3.,25.)+sec*.7)-.5)*.019*water;
+ float rainClock=sec-clamp(sec-12.1,0.,1.5);
+ float d=(noise(xy*vec2(3.,25.)+rainClock*.7)-.5)*.019*water;
  d+=(puddle-.5)*.016;
  vec2 q=uv+vec2(.33,1.)*d;
  vec3 reflection=texture2D(mirrorImage,q).rgb*.4;
@@ -150,10 +199,36 @@ void main(){
  vec2 edge=abs(fract(tile+.5)-.5);
  float grout=1.-smoothstep(.004,.012+length(fwidth(tile)),min(edge.x,edge.y));
  float flicker=(hash(floor(tile))-.5)*.045;
+ if(water>.5){
+   // Rain expanding in small rings on the wet pavement.
+   vec2 cell=xy*2.6;
+   vec2 center=fract(cell)-.5;
+   float dt=fract(hash(floor(cell))+.97*rainClock);
+   float ripple=(1.-smoothstep(.006,.035+fwidth(dt),abs(length(center)-dt*.42)))*(1.-dt);
+   reflection+=vec3(.17,.19,.235)*ripple*(1.-smoothstep(5.,16.,r));
+ }
  vec3 color=mix(vec3(.18,.189,.211),vec3(.052,.066,.098),dark)*(.79+.35*puddle-.28*grout+flicker);
- float shine=mix(.19,.524,smoothstep(.33,.63,puddle)*water)+.12;
+ float shine=mix(.164,.776,smoothstep(.33,.647,puddle)*water)+.10;
+ if(water>.5&&blackout<.5&&sec<20.){
+   vec2 footL=xy-vec2(-1.6,1.64);
+   vec2 footR=xy-vec2(1.2,-.56);
+   float contact=min(dot(footL,footL),dot(footR,footR));
+   color*=1.-.8*exp(-contact*6.);
+   float shoulder=smoothstep(4.8,6.6,abs(xy.x));
+   color+=vec3(.238,.071,.032)*shoulder*(.5+.5*sin(xy.y*1.1));
+   color+=vec3(.038,.026,.018)*cos(xy.x*1.73+xy.y*.17);
+   color+=.12*(1.-smoothstep(.046,.065,abs(abs(xy.x)-5.89)))*(1.-smoothstep(.71,.73,fract(xy.y*.26)));
+ }
  color+=reflection*shine*(1.-.42*blackout);
- color+=blackout*vec3(.076,.103,.138)*(.68+puddle);
+ color+=blackout*vec3(.049,.059,.079)*(.68+puddle);
+ if(blackout>.0){
+   float lamp=length((xy-vec2(.12,-.26))*vec2(1.,1.33));
+   color+=blackout*vec3(.38,.192,.073)*exp(-lamp*.79);
+ }
+ if(water<.5&&dark<.5){
+   color*=.66+.34*smoothstep(.15,.72,abs(xy.x));
+   color+=vec3(.08,.134,.166)*smoothstep(.28,.61,abs(xy.x));
+ }
  if(water<.5){
    color+=vec3(.072,.069,.06)*(.714+.286*cos(p.z*1.05));
    color+=vec3(.06)*smoothstep(1.2,3.2,abs(p.x));
@@ -239,7 +314,7 @@ export function set(name,wet=false){
      const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
      const ctx=canvas.getContext('2d');
      ctx.fillStyle=bg;ctx.fillRect(0,0,512,128);
-     ctx.fillStyle=fg;ctx.font='bold 78px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+     ctx.fillStyle=fg;ctx.font='800 74px Montserrat, Arial';ctx.textAlign='center';ctx.textBaseline='middle';
      ctx.fillText(txt,256,69,470);
      const map=new T.CanvasTexture(canvas);
      labels.set(key,new T.MeshBasicMaterial({map,side:T.DoubleSide}));
@@ -249,13 +324,19 @@ export function set(name,wet=false){
  }
  const floor=wet?new T.Mesh(new T.PlaneGeometry(1500,1500),ground):null;
  if(floor)floor.rotation.x=-Math.PI/2;
+ function walker(actor,x,z,angle){
+   const group=actor.finish().world;
+   group.position.set(x,0,z);group.rotation.y=angle;
+   group.traverse(part=>{if(part.isMesh){part.material=commuter;part.frustumCulled=false}});
+   world.add(group)
+ }
  function finish(){bake();return {world,floor}}
- return {world,box,cyl,oval,beam,sign,solid,poly,finish,bake}
+ return {world,box,cyl,oval,beam,sign,solid,poly,finish,bake,walker}
 }
 export function destroy(set){
  if(!set)return;
  set.floor?.geometry.dispose();
  const materials=new Set();
- set.world.traverse(m=>{if(m.geometry){m.geometry.dispose();if(m.material!==stone)materials.add(m.material)}});
+ set.world.traverse(m=>{if(m.geometry){m.geometry.dispose();if(m.material!==stone&&m.material!==commuter)materials.add(m.material)}});
  for(const m of materials){m.map?.dispose();m.dispose()}
 }

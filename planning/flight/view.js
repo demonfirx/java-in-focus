@@ -479,7 +479,13 @@ try{
    if(!root){afterFilm=true;navigate()}else {move('aerial');canvas.focus({preventScroll:true})}
  });
  $('#storyLink').onclick=()=>film.start();
- window.onhashchange=navigate;
+ window.onhashchange=()=>{
+   if(location.hash==='#jakarta'){
+     if(!film.active)film.start();
+     return;
+   }
+   navigate()
+ };
  if((!location.hash&&!reduced.matches)||location.hash==='#jakarta'||stopAt||query.has('at')){
    film.start(clamp(stopAt?Number(query.get('frame'))/30:Number(query.get('at'))||0,0,62.27),stopAt);
  }else navigate();

@@ -20,8 +20,23 @@ export function person(s,x,z,angle,options={}){
  const skin=code?0xe7b387:pick([0xc58e6c,0xa56943,0xd69d78,0xf4c69f,0xbc7d57]);
  const top=options.shirt||pick([0x304455,0x8f5c42,0x202433,0xacb9c7,0xbc5445,0x978473,0x30292d,0xede0cb,0xe0c194]);
  const pants=code?0x0c1a2b:pick([0x234063,0x262833,0x24232b,0x14151a,0x494040]);
- const m=code?12:0,dark=0x12101a;
+ const m=code?22:0,dark=0x12101a;
  shape(jacket,0,base-.04,0,1,1,.66,top,m,lean*1.95);
+ const style=Math.floor(Math.abs(x*29+z*3))%5;
+ if(!code){
+    // Vary commuter silhouettes and layer jackets over shirts.
+    line([0,base+.066,.12],[0,base+.45,.147],.005,0x232332);
+    if(style===1||style===4){
+      for(let k of [-1,1])line([k*.16,base+.473,.068],[k*.139,base+.167,.105],.022,0x141722);
+      ball(0,base+.26,-.147,.318,.41,.171,style===4?0x934124:0x172535);
+      box(0,base+.177,-.234,.233,.132,.034,0x252536);
+    }
+    if(style===2){
+      ball(0,base+.21,0,.403,.61,.286,0x202732);
+      line([-.175,base+.48,.016],[.195,base+.034,.094],.025,0x81492f);
+    }
+ }
+
  ball(0,base+.514,lean,.212,.14,.181,top,m);
  line([0,base+.455,lean],[0,base+.657,lean+.023],.067,skin,3);
  const hy=base+.67,hz=lean+.035;
@@ -45,7 +60,20 @@ export function person(s,x,z,angle,options={}){
  }
  ball(0,hy-.035,hz+.095,.027,.047,.031,skin,3);
  ball(0,hy-.078,hz+.081,.056,.009,.012,0x723f37);
- const stride=seat?0:rand()*.206;
+ if(!code&&style===0){
+   ball(0,hy+.087,hz,.24,.122,.245,0x172237);
+   box(0,hy+.056,hz+.114,.185,.016,.128,0x172237);
+ }
+ if(code){
+   for(const k of [-1,1]){
+     ball(.102*k,hy-.012,hz,.033,.101,.097,0x272937,2);
+     line([k*.102,hy+.019,hz],[k*.071,hy+.162,hz-.029],.014,0x292c39,2);
+   }
+   line([-.076,hy+.162,hz-.029],[.076,hy+.162,hz-.029],.013,0x202737);
+   ball(0,base+.414,-.084,.441,.245,.205,0x1f2a3e,22);
+   for(let k of [-1,1])line([k*.153,base+.454,lean+.107],[k*.122,base+.276,.183],.003,0x7c8894,22)
+ }
+ const stride=seat||options.walk?0:rand()*.206;
  if(!code){
    ball(0,base+.477,lean,.246,.068,.219,top);
    for(const k of [-1,1]){
@@ -77,10 +105,10 @@ export function person(s,x,z,angle,options={}){
    const hand=code?[a*.097,base+.236,.518]:seat?[a*.143,base+.081,.388]:high?[.201,umbrella?1.37:1.923,.162]:[a*.235,base-.123,.08-a*stride];
    ball(...sh,.152,.182,.158,top,m);ball(...elbow,.138,.15,.133,top,m);
    fitted(sh,elbow,.84,top,m);fitted(elbow,hand,.68,top,m);
-   ball(...hand,.082,.116,.092,skin,3);
+   ball(...hand,.082,code?.047:.116,code?.106:.092,skin,code?21:3);
    if(!high)line([hand[0],hand[1]-.008,hand[2]],[hand[0]-.033*a,hand[1]-.022,hand[2]+.033],.015,skin,3);
    if(code){
-     for(let i=0;i<4;i++)line([hand[0]+(i-2)*.016,hand[1],hand[2]],[hand[0]+(i-2)*.017,hand[1]-.017,hand[2]+.087],.008,skin,13);
+     for(let i=0;i<4;i++)line([hand[0]+(i-2)*.016,hand[1],hand[2]],[hand[0]+(i-2)*.017,hand[1]-.017,hand[2]+.087],.008,skin,21);
      const seam=([x,y,z])=>[x+a*.054,y+.014,z];
      line(seam(sh),seam(elbow),.004,0xdee8ef,12);line(seam(elbow),seam(hand),.004,0xdee8ef,12)
    }

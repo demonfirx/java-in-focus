@@ -5,7 +5,7 @@ from PIL import Image
 from webpage.content import W, S, REPO
 R = pathlib.Path(__file__).parent; OUT = R/"docs"; OUT.mkdir(exist_ok=True); URL = "https://demonfirx.github.io/seven-wonders-indonesia/"; IDS = list(W); meta = {n: json.loads((R/"data"/"scenes"/f"{n}.json").read_text(encoding="utf8")) for n in IDS+["lineup"]}
 BASIS = dict(source="Published size", map="Read from map or height data", model="Our estimate")
-for f in ("style.css", "app.js", "archivo.woff2", "OFL-Archivo.txt"): shutil.copy(R/"webpage"/f, OUT/f)
+for f in ("odie.css","odie.svg","montserrat.woff2","OFL-Montserrat.txt","style.css", "app.js", "archivo.woff2", "OFL-Archivo.txt"): shutil.copy(R/"webpage"/f, OUT/f)
 def dims(p):
     if (OUT/p).exists(): return Image.open(OUT/p).size
     print("MISSING", p); return (2400, 1000) if "lineup" in p else (2400, 1350)
@@ -16,14 +16,15 @@ def page(title, desc, body, root, cls, og, path):
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{h(title)}</title><meta name="description" content="{h(desc)}">
+<title>{h(title)} · ODIE.</title><meta name="description" content="{h(desc)}">
 <link rel="canonical" href="{URL}{path}"><meta property="og:type" content="website"><meta property="og:title" content="{h(title)}"><meta property="og:description" content="{h(desc)}"><meta property="og:url" content="{URL}{path}"><meta property="og:image" content="{URL}{og}"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0d1719">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d1719'/%3E%3Cpath d='M6 24h20M6 20v8M26 20v8' stroke='%23f2b632' stroke-width='2.4'/%3E%3Ctext x='16' y='17' font-family='Arial' font-weight='900' font-size='15' text-anchor='middle' fill='%23fff'%3E7%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="{root}archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{root}style.css"><script src="{root}app.js" defer></script>
+<link rel="icon" href="{root}odie.svg">
+<link rel="preload" href="{root}montserrat.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{root}style.css"><script src="{root}app.js" defer></script>
+<link rel="stylesheet" href="{root}odie.css">
 </head>
 <body class="{cls}">
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar"><a href="{root}collection.html">Seven Wonders of Indonesia</a><nav aria-label="Main"><a href="{root}collection.html#seven">The seven</a><a href="{root}collection.html#scale">Side by side</a><a href="{root}collection.html#how">How it's made</a><a class="keep" href="{root}index.html{('#'+path[:-1]) if path.endswith('/') else ''}">3D Atlas ↗</a></nav></header>
+<header class="bar"><a href="{root}collection.html"><span class="odie">ODIE<span>.</span></span><span class="collectionName">Seven Wonders of Indonesia</span></a><nav aria-label="Main"><a href="{root}collection.html#seven">The seven</a><a href="{root}collection.html#scale">Side by side</a><a href="{root}collection.html#how">How it's made</a><a class="keep" href="{root}index.html{('#'+path[:-1]) if path.endswith('/') else ''}">3D Atlas ↗</a></nav></header>
 <main id="main">{body}</main>
 <footer><div class="wrap"><div><p>Made by Dewa Bagus Odie Ocxivian. Python shapes, a renderer written in C++, and open data.</p><p>Map shapes © <a href="{S['osm'][1]}">OpenStreetMap contributors</a>, ODbL. Heights: <a href="{S['dem'][1]}">AWS Terrain Tiles</a>. Ground colour: <a href="{S['s2'][1]}">Sentinel-2 cloudless</a> by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2016 &amp; 2017. Rays by <a href="https://www.embree.org/">Intel Embree</a>.</p></div><ul><li><a href="{REPO}">Code on GitHub</a></li><li><a href="https://demonfirx.github.io/odies-room/">Odie's Room</a></li></ul></div></footer>
 </body></html>'''
@@ -83,3 +84,14 @@ for slug in IDS:
     if not (OUT / file).exists():
         raise FileNotFoundError(f"Run python planning/flight/export.py {slug}")
 print("site ready", len(IDS), "interactive models and", f"{tri:,} gallery triangles")
+
+# Keep the public copy sheet, timed captions and offline voice on the same lines.
+lines = json.loads((src / "flight/lines.json").read_text(encoding="utf-8-sig"))
+plain = "\n".join(text for _,_,text in lines)
+cue_html = []
+for i, (start, end, text) in enumerate(lines):
+    assert 0 <= start < end <= 62.3 and (i == 0 or start >= lines[i - 1][1])
+    cue_html.append(f'<div class="cue"><time>{int(start)//60}:{start%60:05.2f}</time><span>{h(text)}</span><button aria-label="Copy line {i+1}">Copy</button></div>')
+template = (R / "webpage/voice.html").read_text(encoding="utf8")
+(OUT / "voice.html").write_text(template.replace("__NARRATION__",h(plain,quote=False)).replace("__CUES__", "\n".join(cue_html)), encoding="utf8")
+(OUT / "jakarta.txt").write_text(plain+"\n", encoding="utf8")

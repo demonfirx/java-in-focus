@@ -21,6 +21,20 @@ export function station(){
      put(5.25,2.77,0,.055,.24,6.02,navy,5);
      put(5.25,2.61,0,.04,.035,6.02,blue,1);
      put(5.31,.18,0,.13,.35,6.02,0x373c41,2);
+     put(4.58,.019,0,.045,.028,6.011,white);
+     put(5.18,.049,0,.05,.09,6.011,black);
+     put(1.71,3.916,0,.065,.063,6,steel,2);
+     for(let j=0;j<8;j++)put(3.09+.112*j,3.934,0,.063,.206,6.,0x495461,2);
+     for(const a of [-1,1]){
+       put(5.206,1.407,a*1.495,.04,2.217,.046,0x2b3441,2);
+       put(5.191,1.141,a*1.987,.034,.18,.16,0xe52835,1);
+       put(5.189,1.142,a*1.987,.04,.049,.123,white,1);
+       for(let j=0;j<3;j++)put(4.692+.091*j,.046,0,.033,.024,5.93,0xffd957,5);
+     }
+     if(i%2===0){
+       sign(k>0?'Bundaran HI    ↑':'Lebak Bulus    ↑',5.211*k,2.899,z,2.47,.256,'#142f62','#e0ebfc',-k*Math.PI/2);
+       sign('Istora',k*.668,1.92,z,1.04,.242,'#0c2f62','#f1f8ff',k*Math.PI/2);
+     }
      put(4.78,.021,0,.288,.04,6.01,yellow);
      for(let n=-3;n<3;n++)put(4.78,.05,n,.287,.02,.027,0x976221);
      put(8.22,1.34,0,.2,2.7,6.01,0x3e505e);
@@ -34,7 +48,8 @@ export function station(){
        put(8.105,1.45,w,.045,1.32,1.29,black);
      }
      if(i%3===2&&i!==5){
-       sign('Istora   →  '+(i+10),k*2.469,3.049,z-2,2.37,.419,'#eaf1f9','#13295d');
+       sign('Istora Mandiri',k*2.469,3.049,z-2,2.37,.419,'#f0f6ff','#102c58');
+       sign(k>0?'↑  Bundaran HI':'↑  Lebak Bulus',k*2.469,2.721,z-2,2.37,.226,'#123575','#f5fbff');
        for(const a of [-1,1])put(2.469+a*.71,3.519,-2,.03,.75,.03,steel);
      }
      if(i>=0&&i<9){
@@ -69,6 +84,26 @@ export function carriage(){
      put(1.03,.459,0,.41,.124,4.59,blue,5);
      put(1.177,.686,0,.164,.523,4.6,0x337da7,5);
      put(1.07,.206,0,.48,.387,4.64,steel,2);
+     for(let j=-3;j<=3;j++){
+       if(door&&Math.abs(j)<2)continue;
+       put(.99,.698,j*.614,.217,.4,.587,0x4b99c4,5);
+       put(.891,.455,j*.614,.379,.1,.591,0x5eafd8,5);
+     }
+     if(door){
+       put(.989,2.055,0,.048,.169,1.82,black);
+       for(let n=-5;n<=5;n++)put(.959,2.049,n*.141,.033,.033,.047,n>0?0xffc43e:0x48d1cf,1);
+       for(let a of [-1,1]){
+          put(.951,1.645,.939*a,.044,.153,.112,0xd34134);
+          put(.937,1.642,.939*a,.044,.066,.055,white);
+          put(.979,1.8,.864*a,.041,.068,1.59,0x055895);
+       }
+     }
+     if(i%4===2){
+       put(.713,1.052,-2.352,.458,2.1,.069,white);
+       put(.723,1.353,-2.303,.354,1.025,.06,0x35445b,16);
+       put(.654,2.052,-2.363,1.33,.29,.13,steel);
+       if(k===1)sign('↑   Bundaran HI',0,2.053,z-2.286,.96,.163,'#070c14','#ffab2b');
+     }
      put(.749,.02,0,.043,.032,4.77,0x313237);
      for(const z1 of [-1.47,1.47]){
        put(1.114,1.782,z1,.013,.102,2.089,0x8b939b,2);
@@ -107,11 +142,11 @@ export function carriage(){
 export function tube(mode){
  const s=set('tube'+mode),{box,cyl}=s;
  const ring=new T.TorusGeometry(3.07,mode===2?.022:.045,5,48);
- const back=mode===2?0x19151b:mode?0x63361f:0x373d46;
+ const back=mode===2?0x19151b:mode?0x673921:0x596067;
  // Repeated precast segments, service conduits and the unfinished alignment.
  for(let i=0;i<55;i++){
    const z=12-4*i;
-   if(mode!==2)s.solid(new T.CylinderGeometry(3.14,3.14,4.05,42,1,true),0,0,z,1,1,1,back,15,0,Math.PI/2);
+   if(mode!==2)s.solid(new T.CylinderGeometry(3.14,3.14,4.05,42,1,true),0,0,z,1,1,1,back,19,0,Math.PI/2);
    s.solid(ring,0,0,z,1,1,1,mode?0xaf8265:0x333a41,mode===2?1:2);
    for(let j=0;j<12;j++){
      const a=j*Math.PI/6;
@@ -121,6 +156,22 @@ export function tube(mode){
    if(mode!==2){
      box(0,-2.505,z,3.73,.17,4.039,mode?0x8d552d:0x48505c,5);
      if(mode===0)for(const k of [-1,1])box(k*.535,-2.39,z,.068,.076,4.039,0xc9d4dc,5);
+     for(const k of [-1,1]){
+       for(let j=0;j<4;j++)box(k*2.921,-.575+.119*j,z,.079,.078,4.018,j===3?0xc19060:0x14182a,2);
+       box(k*2.137,-1.892,z,.67,.238,4.024,0x7c7e7f,5);
+       box(k*2.31,-1.721,z,.031,.035,4.03,mode?0xffc272:0xbcefff,1);
+       for(let j=0;j<4;j++){
+         box(k*2.906,.61,z+j-.98,.116,.35,.047,0x111f27,2);
+         if(!mode)box(k*.82,-2.403,z+j-.98,.26,.144,.253,0x111a21,2);
+       }
+       if(i%2===0)box(k*2.91,.819,z,.137,.118,.6,mode?0xffb153:0xfff5d9,1);
+       if(i%6===2)box(k*2.96,-.012,z,.108,.354,.35,0x22efa7,1);
+       for(let j=0;j<8;j++){
+         const a=j*.382;
+         s.oval(k*3.02*Math.cos(a),3.02*Math.sin(a),z-.08,.13,.13,.149,0x222531,2)
+       }
+     }
+     if(!mode)for(let j=-2;j<2;j++)box(0,-2.379,z+j,.26,.084,.277,0x20222b,0)
      box(1.44,2.66,z,.123,.08,3.71,mode?0xffb875:0xeef6ff,1)
    }
  }

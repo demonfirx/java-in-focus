@@ -15,5 +15,6 @@ for f in D.rglob("*.html"):
         elif a and f'id="{a}"' not in p.read_text(encoding="utf8"):
             # The atlas and map route location names through their URL hash.
             dynamic = p.resolve() in (D/"index.html",D/"peta.html") and (D/"flight/models"/(a+".js")).is_file()
+            dynamic |= p.resolve() == D/'index.html' and a == 'jakarta'
             if not dynamic: bad.append((str(f.relative_to(D)), r))
 print(n, "references checked,", len(bad), "missing"); [print(*b) for b in bad[:20]]; raise SystemExit(bool(bad))
