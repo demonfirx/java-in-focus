@@ -31,7 +31,7 @@ function dms(n){const m=(Math.abs(n)%1)*60;return Math.floor(Math.abs(n))+'°'+p
 export function createDisplay(seek,leave){
  const hud=$('#storyHUD'),ctx=hud.getContext('2d'),box=$('#filmMenu'),panel=$('#chapters');
  const sound=$('#radio'),audio=new Audio();
- audio.preload='none';
+ audio.preload='auto';
  let time=0,audible=false,shown=false,w,h,small,S,handle,playRequest=0;
  function size(){
    w=innerWidth;h=innerHeight;
@@ -54,7 +54,7 @@ export function createDisplay(seek,leave){
  function open(){
    box.classList.remove('quiet');
    shown=true;document.body.classList.add('screening');hud.hidden=false;box.hidden=false;
-   if(!audio.hasAttribute('src'))audio.src='flight/radio.mp3';
+   if(!audio.hasAttribute('src'))audio.src='flight/radio.mp3?mix=elowen-01';
    wake()
  }
  function close(){

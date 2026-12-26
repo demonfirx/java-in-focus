@@ -17,7 +17,7 @@ The atlas features Monas, Borobudur, Prambanan, Toraja, Lake Toba, Padar and Kel
 ## Explore
 
 - Drag or use the arrow keys to orbit. Pinch, scroll or use + and − to zoom. Escape returns to the aerial view. Reduced motion skips camera flights and holds the train still.
-- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. **Sound off** toggles the synthetic radio dialogue. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
+- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. **Sound off** toggles the Elowen narration and environmental sounds. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
 - **Gambir +** in Jakarta includes the flame, railway, platform and carriage. **Views +** offers closer angles at the other six sites. **Share view** copies a camera link.
 - **Map** opens a searchable OpenStreetMap view. Search for Gambir and select its station marker to follow the train. Select a place and tilt into 3D. The six overlays are approximate. The Toraja model illustrates a village arrangement, so its regional map stays separate from the 3D model.
 - **Field notes** opens the CPU-rendered gallery, measurements and original sources. It also works without WebGL.
@@ -28,7 +28,8 @@ The story has its own sets. Four OpenStreetMap extracts supply detailed footprin
 
 - `data/city.py` fetches the extracts with Overpass and regenerates the compressed packet in `planning/flight/blocks.js` from © OpenStreetMap contributors under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Decode its base64 payload and decompress gzip to get the derived JSON. Coordinates are local metres. Regenerating a newer snapshot may change the geometry.
 - `planning/flight/story.js` contains the shot list, camera curves, reflection pass and final grade. `studio.js`, `district.js`, `street.js`, `cast.js` and `transit.js` build the sets. The laptop reuses earlier views from this same render.
-- `instruments.js` draws the overlay. `lines.json` supplies the new yellow-light story, captions and voice sheet. The preview uses [Piper en_US-john-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/john/medium) with procedural rain, rail noise and keystrokes. To regenerate locally, run `python planning/flight/voice.py PIPER_PATH MODEL_ONNX_PATH FFMPEG_PATH`.
+- `instruments.js` draws the overlay. `lines.json` supplies the new yellow-light story, captions and voice sheet. The soundtrack uses the supplied ElevenLabs Elowen recording (take 1) with procedural rain, train sounds and keystrokes. Each phrase retains the recorded pitch and speed. The editor adjusts the spaces between phrases and the mix under whispers.
+- To rebuild the soundtrack with the original take, run `python planning/flight/voice.py path/to/take.mp3` with FFmpeg on your PATH. The underlying voice file stays outside the repository. The site build uses the finished mix already in the checkout.
 - Run `node tests/jakarta.cjs` with `ATLAS_URL` set to the site root including the trailing slash to check the script, mobile layout and cinematic transitions.
 - For camera checks, use `?frame=390` for the 13-second mark at 30 fps, or `?at=12.9` to enter the moving scene. These are reference timestamps. Actual display frame rate depends on the browser.
 

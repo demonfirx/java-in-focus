@@ -7,6 +7,7 @@ for f in D.rglob("*.html"):
     if f == D/"index.html":
         refs += ["flight/models/"+p.parent.name+".js" for p in D.glob("*/index.html")]
     for r in refs:
+        r = r.split("?", 1)[0] if "?" in r and not r.startswith(("data:", "https:", "http:")) else r
         if r.startswith(URL): p = D/r[len(URL):]
         elif re.match(r"https?:|data:|#", r) or not re.search(r"[/.]", r) or " " in r: continue
         else: p = f.parent/r
