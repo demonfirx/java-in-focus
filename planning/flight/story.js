@@ -86,6 +86,7 @@ function smooth(v){return ease(v)}
 const filmShader=`
 uniform sampler2D img;uniform float sec,rush,rain,flash,intro,mosaic,contact;
 uniform vec2 res;
+uniform vec4 lensRect;
 varying vec2 tex;
 float h(vec2 v){return fract(sin(dot(v,vec2(35.279,25.123)))*36251.72);}
 float cloud(vec2 v){vec2 a=floor(v),f=smoothstep(0.,1.,fract(v));return mix(mix(h(a),h(a+vec2(1,0)),f.x),mix(h(a+vec2(0,1)),h(a+1.),f.x),f.y);}
@@ -154,6 +155,29 @@ void main(){
    float grid=(1.-smoothstep(.11,.43,length(fract(tex*vec2(200.,112.))-.5)));
    c+=vec3(.2,.35,.5)*grid*exp(-abs(ripple-length(d*vec2(1.54,1.)))*28.);
  }
+ // The audio control refracts the current frame, beneath the DOM text.
+ if(lensRect.w>0.){
+   vec2 p=(tex-lensRect.xy)*res;
+   vec2 halfSize=lensRect.zw*res;
+   float radius=halfSize.y;
+   vec2 q=p-vec2(clamp(p.x,radius-halfSize.x,halfSize.x-radius),0.);
+   float inset=radius-length(q);
+   if(inset>0.){
+     vec2 normal=q/max(1.,length(q));
+     float bevel=exp(-inset*5.6/radius);
+     vec2 bend=normal*radius/res;
+     vec2 uv=tex-bend*(.07+bevel*.44);
+     vec3 frost=textureLod(img,uv,2.3).rgb;
+     vec3 edge=texture2D(img,uv).rgb;
+     edge.r=texture2D(img,uv-bend*bevel*.105).r;
+     edge.b=texture2D(img,uv+bend*bevel*.105).b;
+     vec3 ambient=textureLod(img,tex+bend*.82,2.).rgb;
+     float rim=1.-smoothstep(0.,2.1,inset);
+     vec3 pane=mix(frost,edge,bevel)*.57+vec3(.036,.046,.065);
+     pane+=rim*(ambient*.62+.16*abs(normal.y))+.047*bevel;
+     c=mix(c,pane,smoothstep(0.,1.,inset));
+   }
+ }
  c=pow(max(vec3(0.),c),vec3(.973));
  c*=1.056-.75*r*r;
  c+=.022*(h(gl_FragCoord.xy+vec2(sec,0.))-.5);
@@ -165,7 +189,8 @@ export function createFilm(renderer,enter,exit){
  const mirror=new T.WebGLRenderTarget(1,1);U.mirrorImage.value=mirror.texture;
  const scene=new T.Scene(),effects=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const sky=atmosphere(),camera=new T.PerspectiveCamera(54,1,.035,7400);
- const quilt=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{...U,img:{value:frameOut.texture}},
+ const lensRect=new T.Vector4();
+ const quilt=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{...U,lensRect:{value:lensRect},img:{value:frameOut.texture}},
  vertexShader:'varying vec2 tex;void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:filmShader}));
  effects.add(quilt);
  let live=false,still=false,hold=-1,data,previous,token=0,prepared=false;
@@ -192,10 +217,7 @@ export function createFilm(renderer,enter,exit){
    frameOut.setSize(U.res.value.x,U.res.value.y);
    camera.aspect=oldAspect;camera.fov=oldFov;camera.updateProjectionMatrix()
  }
- const ui=createDisplay(seek,leave,t=>{
-   still=false;
-   draw(t)
- });
+ const ui=createDisplay(seek,leave);
  function clear(){
    for(const value of cache.values())destroy(value);
    cache.clear();monitor=null;scene.clear();previous=null;
@@ -261,6 +283,7 @@ export function createFilm(renderer,enter,exit){
      set.world.scale.y=1;U.reflecting.value=0;set.floor.visible=true
    }
    renderer.setRenderTarget(frameOut);renderer.render(scene,camera);
+   lensRect.fromArray(ui.track.rect);
    renderer.setRenderTarget(null);renderer.render(effects,flat);
 
    ui.draw(t,k,camera,data.count);
@@ -293,8 +316,9 @@ export function createFilm(renderer,enter,exit){
        renderer.setRenderTarget(null);scene.clear();warm.dispose()
      }
      prepared=true;
-     bridge=shot(3.64).cam;draw(3.64);capture();draw(pos);
-     ui.track.ready(pos,still)
+     bridge=shot(3.64).cam;draw(3.64);capture();
+     ui.track.ready(pos,still);
+     hold=-1;draw(pos)
    }catch(error){console.error(error);leave()}
  }
  function tick(){

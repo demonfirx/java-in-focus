@@ -1,4 +1,4 @@
-// Check first interaction on a phone viewport, including a denied audio start.
+// A blocked attempt must never stop the film or introduce a start menu.
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const base=process.env.ATLAS_URL;
@@ -10,41 +10,41 @@ assert.ok(base?.endsWith('/'),'Set ATLAS_URL to the site root');
     const errors=[];
     p.on('pageerror',error=>errors.push(error.message));
     await p.addInitScript(()=>{
-      let denied=false;
       window.Audio=class extends Audio{
         constructor(...args){super(...args);window.testAudio=this}
         play(){
-          if(!denied){denied=true;return Promise.reject(new DOMException('Blocked','NotAllowedError'))}
+          if(!navigator.userActivation.hasBeenActive)return Promise.reject(new DOMException('Blocked','NotAllowedError'));
           return super.play()
         }
       };
     });
-    await p.goto(base+'?at=0&test=sound03',{waitUntil:'domcontentloaded'});
-    await p.waitForFunction(()=>!document.querySelector('#withAudio').disabled);
-    await p.waitForFunction(()=>testAudio.readyState>=2&&testAudio.seekable.length&&testAudio.seekable.end(0)>60);
+    await p.goto(base+'?at=0&mix=elowen-01&v=auto-04',{waitUntil:'domcontentloaded'});
+    await p.waitForFunction(()=>Number(document.querySelector('#storyHUD').dataset.frame)>10&&testAudio.readyState>=2);
+    assert.equal(await p.locator('#soundGate').count(),0);
+    assert.equal(await p.evaluate(()=>testAudio.paused),true);
     if(process.env.SOUND_CAPTURE)await p.screenshot({path:process.env.SOUND_CAPTURE+'-phone.jpg'});
     for(const [width,height] of [[320,568],[844,390],[375,812]]){
       await p.setViewportSize({width,height});
-      const b=await p.locator('#withAudio').boundingBox();
-      assert.ok(b.x>=0&&b.x+b.width<=width&&b.y>0&&b.y+b.height<=height);
+      const b=await p.locator('#filmVolume').boundingBox();
+      assert.ok(b.x>0&&b.x+b.width<=width&&b.y>0&&b.y+b.height<=height);
     }
-    await p.tap('#withAudio');
-    await p.locator('#openAudio:visible').waitFor();
-    assert.equal(await p.locator('#storyHUD').getAttribute('data-frame'),'0');
-    await p.tap('#withAudio');
-    await p.waitForFunction(()=>testAudio.currentTime>.8&&!testAudio.paused&&document.querySelector('#soundGate').hidden);
+    const frame=await p.evaluate(()=>Number(document.querySelector('#storyHUD').dataset.frame));
+    await p.touchscreen.tap(145,340);
+    await p.waitForFunction(f=>!testAudio.paused&&testAudio.currentTime>=f/30,frame);
     await p.tap('#radio');
     await p.waitForFunction(()=>testAudio.paused);
     const f=await p.locator('#storyHUD').getAttribute('data-frame');
     await p.waitForFunction(f=>Number(document.querySelector('#storyHUD').dataset.frame)>Number(f)+10,f);
+    await p.touchscreen.tap(170,330);
+    assert.equal(await p.evaluate(()=>testAudio.paused),true,'respect manual mute');
+    await p.tap('#volume');
+    await p.waitForFunction(()=>!testAudio.paused&&testAudio.volume>.43&&testAudio.volume<.57);
     await p.tap('#skip');
     await p.locator('[data-site=monas][aria-current=true]').waitFor({state:'attached'});
+    assert.equal(await p.locator('#filmVolume').isVisible(),false);
     await p.tap('#storyLink');
-    await p.locator('#withoutAudio').tap();
-    await p.waitForFunction(()=>testAudio.paused&&Number(document.querySelector('#storyHUD').dataset.frame)>11);
-    await p.tap('#radio');
-    await p.waitForFunction(()=>!testAudio.paused&&testAudio.currentTime>.6);
+    await p.waitForFunction(()=>!testAudio.paused&&testAudio.currentTime>.6&&testAudio.volume<.57);
     assert.deepEqual(errors,[]);
-    console.log('PASS touch layout, blocked sound, retry, mute, replay and sound recovery');
+    console.log('PASS mobile autoplay fallback, manual mute, touch volume and replay');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

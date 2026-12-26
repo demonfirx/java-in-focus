@@ -1,68 +1,99 @@
-// The picture follows the soundtrack. Never run the film silently unless
-// the visitor explicitly chooses that option.
+// The camera starts immediately. Follow the audio clock once playback starts.
 const $=s=>document.querySelector(s);
-const trackURL='flight/radio.mp3?mix=night-03';
+const trackURL='flight/radio.mp3?mix=auto-04';
 
-export function soundtrack(onStart,leave){
- const audio=new Audio(),gate=$('#soundGate'),enable=$('#withAudio'),status=$('#audioStatus');
- const radio=$('#radio'),bar=$('#filmMenu'),fallback=$('#openAudio');
+export function soundtrack(){
+ const audio=new Audio(),radio=$('#radio'),bar=$('#filmMenu');
  audio.preload='auto';
- fallback.href=trackURL;
- let request=0,watchdog,showing=false,enabled=false,pending=false;
- let position=0,origin=0,prepared=false,local=false;
+ let request=0,showing=false,prepared=false,local=false;
+ let mode='off',position=0,origin=0,muted=false,lastProgress=0;
  const now=()=>performance.now()/1000;
 
- function state(on){
-   enabled=on;
-   radio.textContent=on?'Mute':'Enable sound';
+ const panel=$('#filmVolume'),slider=$('#volume'),tip=panel.querySelector('output');
+ const rect=[0,0,0,0];
+ let volume=1,gain,fadeTip;
+ function measure(){
+   if(panel.hidden){rect.fill(0);return}
+   const b=panel.getBoundingClientRect();
+   rect[0]=(b.x+b.width/2)/innerWidth;
+   rect[1]=1-(b.y+b.height/2)/innerHeight;
+   rect[2]=b.width/(innerWidth*2);rect[3]=b.height/(innerHeight*2);
+ }
+ function size(scale,small){
+   const x=small?18:45*scale,y=small?22:36*scale;
+   const font=small?20:Math.min(36,28*scale);
+   panel.style.left=(x-Math.min(14,x*.47))+'px';
+   panel.style.top=(y+font*.38)+'px';
+   panel.style.setProperty('--logoSize',font+'px');
+   measure()
+ }
+ new ResizeObserver(measure).observe(panel);
+ function reflect(on){
+   const amount=on?Math.round(volume*100):0;
+   slider.value=String(amount);
+   slider.setAttribute('aria-valuetext',amount+'%');
+   panel.style.setProperty('--level',amount+'%');
+   panel.classList.toggle('soft',amount<50);
+   tip.textContent=amount+'%';
    radio.setAttribute('aria-pressed',String(on));
-   bar.classList.toggle('noSound',!on);
+   radio.title=on?'Mute':'Enable sound';
+   radio.setAttribute('aria-label',radio.title);
+ }
+ function state(next){
+   mode=next;
+   reflect(next==='playing'||next==='starting')
+ }
+ function level(){
+   if(!gain){
+     audio.volume=volume;
+     // Some mobile browsers expose a read-only media volume.
+     if(Math.abs(audio.volume-volume)>.005&&window.AudioContext){
+       try{
+         const ctx=new AudioContext();
+         const source=ctx.createMediaElementSource(audio);
+         gain=ctx.createGain();source.connect(gain);gain.connect(ctx.destination);
+       }catch{ /* Hardware volume remains available. */ }
+     }
+   }
+   if(gain){
+     const ctx=gain.context;
+     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+     gain.gain.setTargetAtTime(volume,ctx.currentTime,.012);
+   }
  }
  function interrupt(){
-   request++;clearTimeout(watchdog);audio.pause();
+   request++;audio.pause();
  }
- function showGate(message,problem=false){
-   pending=false;
-   gate.hidden=false;bar.hidden=true;
-   status.textContent=message;
-   fallback.hidden=!problem;
-   enable.textContent=problem?'Retry sound':'Start with sound';
-   enable.disabled=!prepared;
-   $('#withoutAudio').disabled=!prepared;
+ function resetClock(t){
+   position=t;
+   origin=now()-t;
+   lastProgress=now();
  }
  function failed(){
-   if(!showing||!enabled)return;
    interrupt();
-   state(false);
-   showGate('Sound could not start. Try again or open the audio separately.',true);
- }
- function launch(){
-   pending=false;gate.hidden=true;bar.hidden=false;
-   origin=now()-position;
-   onStart(position);
+   state('blocked');
+   resetClock(position);
  }
  function play(){
-   // Called in the same event as the tap, including on mobile Safari.
+   if(!showing||!prepared||muted||document.hidden)return;
    const ticket=++request;
-   pending=true;
-   const first=!gate.hidden;
-   if(first){status.textContent='Connecting sound…';enable.disabled=true}
-   else radio.textContent='Loading sound…';
-   clearTimeout(watchdog);
-   watchdog=setTimeout(()=>{if(request===ticket)failed()},12000);
+   state('starting');
    try{
      if(audio.error)audio.load();
      if(Math.abs(audio.currentTime-position)>.025)audio.currentTime=position;
      audio.play().then(()=>{
        if(request!==ticket)return;
-       clearTimeout(watchdog);
-       state(true);
-       launch();
-     },()=>{if(request===ticket)failed()});
+       // If loading took time, catch the ongoing shot instead of rewinding it.
+       if(Math.abs(audio.currentTime-position)>.10)audio.currentTime=position;
+       lastProgress=now();
+       state('playing');
+     }).catch(()=>{if(request===ticket)failed()});
    }catch{failed()}
  }
- // A plain local HTTP server may report no seekable range. Cache that file
- // in memory so jumps to later chapters also work on local previews.
+ audio.addEventListener('error',()=>{
+   if(mode==='starting'||mode==='playing')failed();
+ });
+ // Local preview servers sometimes send the whole MP3 without range support.
  audio.addEventListener('canplay',async()=>{
    const ranges=audio.seekable;
    if(location.protocol==='file:'||local||(ranges.length&&ranges.end(ranges.length-1)>.01))return;
@@ -72,55 +103,74 @@ export function soundtrack(onStart,leave){
      const blob=await response.blob();
      if(audio.seekable.length&&audio.seekable.end(audio.seekable.length-1)>.01)return;
      local=true;
-     if(enabled&&!pending)position=audio.currentTime;
+     const resumeAudio=mode==='playing'||mode==='starting';
      interrupt();
      audio.src=URL.createObjectURL(blob);
-     if(showing&&enabled&&!document.hidden)play();
-   }catch{ /* The original URL still works for sequential playback. */ }
+     if(resumeAudio)play();
+   }catch{ /* Sequential playback can still use the original URL. */ }
  },{once:true});
- audio.addEventListener('error',failed);
  function open(){
-   interrupt();showing=true;prepared=false;position=0;
-   state(false);showGate('Preparing Jakarta…');
+   interrupt();showing=true;prepared=false;panel.hidden=true;measure();
+   state('off');resetClock(0);
    if(!audio.hasAttribute('src'))audio.src=trackURL;
  }
  function ready(at,frozen){
-   position=at;prepared=true;
-   if(frozen){gate.hidden=true;bar.hidden=false;return}
-   showGate('Voice, music & city sounds  ·  Stereo');
+   resetClock(at);prepared=true;bar.hidden=false;
+   if(!frozen){panel.hidden=false;measure();play()}
  }
- function choose(on){
-   if(!prepared)return;
-   interrupt();state(on);
-   if(on)play();
-   else launch();
- }
- enable.onclick=()=>choose(true);
- $('#withoutAudio').onclick=()=>choose(false);
- $('#gateAtlas').onclick=leave;
  function seek(t){
-   position=t;
-   if(enabled)play();
-   else origin=now()-position;
+   if(panel.hidden){panel.hidden=false;measure()}
+   resetClock(t);
+   if(!muted)play();
  }
  function clock(){
-   if(!gate.hidden||pending)return position;
-   position=enabled?(audio.ended?Infinity:audio.currentTime):now()-origin;
+   const tick=now();
+   if(mode==='playing'){
+     if(audio.ended)return Infinity;
+     if(!audio.seeking&&audio.currentTime>position){
+       position=audio.currentTime;
+       lastProgress=tick;origin=tick-position;
+       return position;
+     }
+     // A missing or stalled track must never hold the viewer on a still.
+     if(tick-lastProgress>.65)failed();
+   }
+   if(mode!=='playing')position=tick-origin;
    return position;
  }
  function close(){
-   showing=false;prepared=false;interrupt();gate.hidden=true;bar.hidden=true;
+   showing=false;prepared=false;interrupt();state('off');bar.hidden=true;panel.hidden=true;measure();
  }
  function suspend(){
-   if(gate.hidden&&!pending)position=clock();
    interrupt();
+   if(mode==='playing'||mode==='starting')state('off');
  }
  function resume(){
-   if(gate.hidden&&showing)seek(position);
-   else if(pending)failed()
+   if(!showing||!prepared)return;
+   resetClock(position);
+   if(mode!=='blocked')play();
  }
- return {open,ready,close,seek,clock,suspend,resume,
-   get waiting(){return !gate.hidden},
-   toggle(t){position=t;choose(!enabled)}
+ function unlock(){
+   if(showing&&prepared&&!muted&&mode==='blocked'){level();play()}
+ }
+ function choose(on){
+   muted=!on;
+   resetClock(position);
+   if(muted){interrupt();state('off')}
+   else{
+     level();
+     if(mode==='playing'||mode==='starting')reflect(true);
+     else play()
+   }
+ }
+ radio.onclick=()=>choose(mode!=='playing'&&mode!=='starting');
+ slider.oninput=()=>{
+   const value=Number(slider.value);
+   if(value>0)volume=value/100;
+   choose(value>0);
+   panel.classList.add('adjusting');
+   clearTimeout(fadeTip);
+   fadeTip=setTimeout(()=>panel.classList.remove('adjusting'),800)
  };
+ return {open,ready,close,seek,clock,suspend,resume,unlock,size,rect};
 }

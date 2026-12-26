@@ -11,23 +11,28 @@
 <link rel="canonical" href="https://demonfirx.github.io/seven-wonders-indonesia/">
 <link rel="icon" href="./odie.svg">
 
-<link rel="stylesheet" href="flight/survey.css?mix=night-03">
+<link rel="stylesheet" href="flight/survey.css?mix=auto-04">
 <link rel="stylesheet" href="./odie.css">
 </head>
 <body>
 <canvas id="world" tabindex="0" aria-label="3D scene. Drag or use arrow keys to orbit, scroll or use plus and minus to zoom."></canvas>
 <canvas id="storyHUD" aria-label="Fictional Jakarta night search. All characters, scan results and readings are simulated." hidden></canvas>
-<section id="soundGate" aria-label="Jakarta Night Search soundtrack" hidden>
- <div class="entryActions">
-   <button id="withAudio" disabled>Start with sound</button>
-   <button id="withoutAudio" disabled>Start muted</button>
-   <button id="gateAtlas">Explore atlas ↗</button>
- </div>
- <p id="audioStatus" role="status">Preparing Jakarta…</p>
- <a id="openAudio" target="_blank" rel="noopener" hidden>Open audio ↗</a>
-</section>
+<div id="filmVolume" role="group" aria-label="Film audio" hidden>
+ <span class="odie">ODIE<span>.</span></span>
+ <button id="radio" type="button" aria-pressed="false" aria-label="Enable sound" title="Enable sound">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <path fill="currentColor" stroke-width="1" d="M2.7 9h4l5.1-4.6v15.2L6.7 15h-4z"/>
+   <path class="wave" d="M15.2 8.4a5 5 0 0 1 0 7.2"/>
+   <path class="wave loud" d="M18.3 5.3a9.3 9.3 0 0 1 0 13.4"/>
+   <path class="silent" d="m16 9.5 5 5m0-5-5 5"/>
+  </svg>
+ </button>
+ <span class="volumeTrack">
+  <input id="volume" type="range" min="0" max="100" step="1" value="0" aria-label="Film volume">
+  <output for="volume" aria-hidden="true">0%</output>
+ </span>
+</div>
 <section id="filmMenu" hidden aria-label="Jakarta story">
- <button id="radio" aria-pressed="false">Enable sound</button>
  <button id="cutMenu" aria-expanded="false" aria-controls="chapters">Scenes</button>
  <button id="skip">Explore atlas ↗</button>
  <div id="chapters" hidden>
@@ -68,6 +73,6 @@
   <iframe title="OpenStreetMap explorer" id="pick"></iframe>
 </dialog>
 <noscript><a href="./collection.html">Open the illustrated collection</a></noscript>
-<script src="flight/survey.js?mix=night-03"></script>
+<script src="flight/survey.js?mix=auto-04"></script>
 </body>
 </html>

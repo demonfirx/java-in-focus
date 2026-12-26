@@ -17,7 +17,7 @@ The atlas features Monas, Borobudur, Prambanan, Toraja, Lake Toba, Padar and Kel
 ## Explore
 
 - Drag or use the arrow keys to orbit. Pinch, scroll or use + and − to zoom. Escape returns to the aerial view. Reduced motion skips camera flights and holds the train still.
-- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. Choose **Start with sound** for the full stereo mix from the first thunderclap. The camera follows the audio clock. **Start muted** keeps **Enable sound** visible. A failed start offers **Retry sound** and a direct audio link. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
+- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. The film starts immediately. If the browser blocks sound, tap the picture or the speaker beside **ODIE.** to enable the stereo mix at the current frame. Drag the slider or use its arrow keys to adjust volume. Muting and unmuting restores the last level. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
 - **Gambir +** in Jakarta includes the flame, railway, platform and carriage. **Views +** offers closer angles at the other six sites. **Share view** copies a camera link.
 - **Map** opens a searchable OpenStreetMap view. Search for Gambir and select its station marker to follow the train. Select a place and tilt into 3D. The six overlays are approximate. The Toraja model illustrates a village arrangement, so its regional map stays separate from the 3D model.
 - **Field notes** opens the CPU-rendered gallery, measurements and original sources. It also works without WebGL.
@@ -48,7 +48,7 @@ python build_site.py
 python tests/sound.py build/take.mp3
 ```
 
-With `ATLAS_URL` set to the site root including its trailing slash, run `node tests/sound.cjs` in the same environment as the Jakarta browser tests. It records and decodes three samples from the browser audio stream and checks their levels, chapter seeks, the final line and the return to the atlas. Run `node tests/entry.cjs` to simulate a phone and verify recovery after an audio start is denied.
+With `ATLAS_URL` set to the site root including its trailing slash, run `node tests/sound.cjs` in the same environment as the Jakarta browser tests. It records and decodes three samples from the browser audio stream and checks their levels, chapter seeks, the final line and the return to the atlas. Run `node tests/entry.cjs` to simulate a phone and check immediate motion and tap-to-enable sound when autoplay is blocked.
 
 ## Two views of the same places
 

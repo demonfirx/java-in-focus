@@ -30,16 +30,17 @@ const levels=[
 const clip=v=>Math.min(1,Math.max(0,v)),pad=(v,n=2)=>String(Math.round(v)).padStart(n,'0');
 const hot='#fdc700',cold='#f3f5ff',dim='#c5c5d1';
 function dms(n){const m=(Math.abs(n)%1)*60;return Math.floor(Math.abs(n))+'°'+pad(Math.floor(m))+'′'+((m%1)*60).toFixed(1)+'″'}
-export function createDisplay(seek,leave,begin){
+export function createDisplay(seek,leave){
  const hud=$('#storyHUD'),ctx=hud.getContext('2d'),box=$('#filmMenu'),panel=$('#chapters');
  let time=0,shown=false,w,h,small,S,handle;
- const track=soundtrack(t=>{begin(t);wake()},leave);
+ const track=soundtrack();
  function size(){
    w=innerWidth;h=innerHeight;
    const d=Math.min(2,devicePixelRatio);
    hud.width=w*d;hud.height=h*d;ctx.setTransform(d,0,0,d,0,0);
    small=w/h<1.13;
    S=Math.max(.63,Math.min(w/1280,h/720));
+   track.size(S,small);
  }
  function hide(){
    clearTimeout(handle);
@@ -47,7 +48,7 @@ export function createDisplay(seek,leave,begin){
  }
  function wake(){if(shown){box.classList.remove('quiet');hide()}}
  function open(){
-   box.classList.remove('quiet');
+   box.classList.add('quiet');
    shown=true;document.body.classList.add('screening');hud.hidden=false;
    track.open()
  }
@@ -58,15 +59,18 @@ export function createDisplay(seek,leave,begin){
  function toggle(){panel.hidden=!panel.hidden;$('#cutMenu').setAttribute('aria-expanded',String(!panel.hidden));wake()}
  $('#cutMenu').onclick=toggle;$('#skip').onclick=leave;
  for(const b of panel.querySelectorAll('[data-cut]'))b.onclick=()=>{toggle();seek(+b.dataset.cut);b.blur()};
- $('#radio').onclick=()=>{track.toggle(time);wake()};
- window.addEventListener('pointermove',wake,{passive:true});
+ $('#world').addEventListener('click',()=>track.unlock());
+ const audioPanel=$('#filmVolume');
+ function outsideSound(e){return !audioPanel.contains(e.target)}
+ window.addEventListener('pointermove',e=>{if(outsideSound(e)&&e.pointerType!=='touch')wake()},{passive:true});
  window.addEventListener('pointerdown',e=>{
+   if(!outsideSound(e))return;
    if(shown&&!panel.hidden&&!box.contains(e.target))toggle();wake()
  },{passive:true});
  window.addEventListener('keydown',e=>{
    if(!shown)return;
    if(e.key==='Escape'){if(!panel.hidden)toggle();else leave();e.preventDefault();e.stopImmediatePropagation()}
-   if(track.waiting||!panel.hidden)return;
+   if(!outsideSound(e)||!panel.hidden)return;
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
      seek(Math.min(62,Math.max(0,time+(e.key==='ArrowLeft'?-3:3))));e.preventDefault();e.stopImmediatePropagation()
    }
@@ -153,7 +157,7 @@ export function createDisplay(seek,leave,begin){
    }
    const wid=Math.min(max,Math.max(...lines.map(l=>ctx.measureText(l).width))+f*1.8);
    const ht=f*(lines.length*1.25+.65);
-   const y=h-(small?Math.max(38,h*.064):Math.max(30,50*S))-ht;
+   const y=h-(small?Math.max(57,h*.074):Math.max(56,55*S))-ht;
    ctx.save();ctx.globalAlpha=fade((t-start)*11)*fade((end+.24-t)*6);
    ctx.shadowBlur=0;
    ctx.fillStyle='#040609db';ctx.beginPath();ctx.roundRect((w-wid)/2,y,wid,ht,4);ctx.fill();
@@ -185,7 +189,7 @@ export function createDisplay(seek,leave,begin){
      rule(X+4,Y+scale*.155,X+4+scale*.62,Y+scale*.155,hot,3);
      ctx.restore()
    }
-   if(t<57.15){
+   if(t<57.15&&audioPanel.hidden){
      const lead=small?20:28*S;
      ctx.save(); ctx.globalAlpha=1-fade((t-56.65)*2.1);
      logo(padX,padY+lead*.76,lead);
@@ -195,7 +199,7 @@ export function createDisplay(seek,leave,begin){
      const i=levels.findLastIndex(x=>t>=x[0]),a=levels[i],b=levels[i+1]||a;
      const u=clip((t-a[0])/(b[0]-a[0])),at=n=>a[n]+(b[n]-a[n])*u;
      const active=t<9.2?-1:t<21.54?0:t<27?1:t<39.95?2:3;
-     const f=small?1:S,top=padY+(small?44:56*S);
+     const f=small?1:S,top=padY+(small?53:Math.max(52,66*S));
      ctx.save();ctx.globalAlpha=fade((t-2.35)*3.2)*(1-fade((t-55.93)/1.43));
      type(a[1],padX,top,small?Math.min(19,w*.048):29*S,cold,'left',900,-.042,small?w*.57:w*.33);
      type(a[2]||'BUNDARAN HI',padX,top+19*f,small?9:11.4*S,hot,'left',760,.113,small?w*.57:w*.36);

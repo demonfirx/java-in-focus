@@ -3,7 +3,7 @@ const base=process.env.ATLAS_URL;
 assert.ok(base?.endsWith('/'),'Set ATLAS_URL to the site root including the trailing slash');
 const version=require('node:fs').readFileSync('planning/index.html','utf8').match(/survey[.]js[?]mix=([a-z0-9-]+)/)[1];
 (async()=>{
- const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+ const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  try{
   const p=await b.newPage({viewport:{width:1280,height:720}});
   p.setDefaultTimeout(30000);
@@ -14,11 +14,11 @@ const version=require('node:fs').readFileSync('planning/index.html','utf8').matc
     window.Audio=class extends Audio{constructor(...args){super(...args);window.testAudio=this}};
   });
   await p.goto(base+'?at=0&mix='+version,{waitUntil:'domcontentloaded'});
-  await p.waitForFunction(()=>document.querySelector('#storyHUD').dataset.frame==='0'&&!document.querySelector('#withAudio').disabled&&window.testAudio?.readyState>=2&&testAudio.seekable.length&&testAudio.seekable.end(0)>61);
+  await p.waitForFunction(()=>Number(document.querySelector('#storyHUD').dataset.frame)>1&&!window.testAudio.paused&&window.testAudio?.readyState>=2&&testAudio.seekable.length&&testAudio.seekable.end(0)>61);
   const src=await p.evaluate(()=>[testAudio.src,testAudio.duration,testAudio.paused]);
   console.log('Sound ready',src[0].startsWith('blob:')?'cached':'stream',src[1]);
-  assert.ok(requests.some(url=>url.includes('radio.mp3?mix='+version)));assert.ok(Math.abs(src[1]-62.30)<.065);assert.equal(src[2],true);
-  assert.ok(await p.locator('#withAudio').isVisible());
+  assert.ok(requests.some(url=>url.includes('radio.mp3?mix='+version)));assert.ok(Math.abs(src[1]-62.30)<.065);assert.equal(src[2],false);
+  assert.equal(await p.locator('#soundGate').count(),0);
   const capture=async seconds=>{
     const sample=await p.evaluate(async secs=>{
       if(testAudio.muted||testAudio.volume===0)throw Error('Muted media');
@@ -48,7 +48,7 @@ const version=require('node:fs').readFileSync('planning/index.html','utf8').matc
     if(process.env.SOUND_CAPTURE)require('node:fs').writeFileSync(process.env.SOUND_CAPTURE+'-'+seconds+'.webm', Buffer.from(sample.recording,'base64'));
   };
   if(process.env.SOUND_CAPTURE)await p.screenshot({path:process.env.SOUND_CAPTURE+'-open.jpg'});
-  await p.click('#withAudio');
+  assert.ok(await p.locator('#filmVolume').isVisible());
   await p.waitForFunction(()=>!testAudio.paused && testAudio.currentTime>0);
   await capture(5);
   const sync=async t=>{
@@ -57,6 +57,21 @@ const version=require('node:fs').readFileSync('planning/index.html','utf8').matc
    console.log('audio/scene',voice.toFixed(2),scene.toFixed(2));
   };
   await sync(1.3);
+  const x=await p.locator('#volume').boundingBox();
+  await p.mouse.move(x.x+x.width-6,x.y+x.height/2);
+  await p.mouse.down();await p.mouse.move(x.x+x.width*.37,x.y+x.height/2,{steps:6});await p.mouse.up();
+  const vol=await p.evaluate(()=>testAudio.volume);
+  assert.ok(vol>.32&&vol<.42, 'slider drag');
+  const before=await p.evaluate(()=>testAudio.currentTime);
+  await p.locator('#volume').press('ArrowRight');
+  assert.ok(Math.abs(await p.evaluate(()=>testAudio.volume)-vol-.01)<.0001);
+  assert.ok(await p.evaluate(()=>testAudio.currentTime)-before<1.5,'volume key also sought');
+  await p.click('#radio');await p.waitForFunction(()=>testAudio.paused);
+  await p.click('#radio');await p.waitForFunction(()=>!testAudio.paused);
+  assert.ok(Math.abs(await p.evaluate(()=>testAudio.volume)-vol-.01)<.0001);
+  await p.locator('#volume').press('End');
+  assert.equal(await p.evaluate(()=>testAudio.volume),1);
+  console.log('PASS autoplay, drag, keyboard and mute restore');
   for(const [i,start] of [[2,9.2],[4,21.54],[5,28.51],[6,31.42],[8,41.65],[9,51.7]]){
    await p.click('#cutMenu');await p.locator('[data-cut]').nth(i).click();
    await sync(start+.65);if(i===6)await capture(3);

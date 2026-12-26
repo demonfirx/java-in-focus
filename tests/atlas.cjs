@@ -125,8 +125,9 @@ async function run() {
     await p.waitForFunction(()=>document.querySelector('#storyHUD').dataset.frame==='390');
     assert.equal(await p.locator('#world').isVisible(),true);
     assert.equal(await p.locator('#places').isVisible(),false);
-    await p.locator('#radio').click();
-    await p.waitForFunction(()=>document.querySelector('#radio').getAttribute('aria-pressed')==='true');
+    assert.equal(await p.locator('#filmVolume').isVisible(),false);
+    await p.keyboard.press('ArrowRight');
+    await p.locator('#filmVolume').waitFor({state:'visible'});
     const cuts=await p.locator('[data-cut]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.cut)));
     assert.equal(cuts.length,10);
     for (const [i,t] of cuts.entries()) {
