@@ -11,14 +11,23 @@
 <link rel="canonical" href="https://demonfirx.github.io/seven-wonders-indonesia/">
 <link rel="icon" href="../docs/odie.svg">
 
-<link rel="stylesheet" href="flight/survey.css">
+<link rel="stylesheet" href="flight/survey.css?mix=night-03">
 <link rel="stylesheet" href="../docs/odie.css">
 </head>
 <body>
 <canvas id="world" tabindex="0" aria-label="3D scene. Drag or use arrow keys to orbit, scroll or use plus and minus to zoom."></canvas>
 <canvas id="storyHUD" aria-label="Fictional Jakarta night search. All characters, scan results and readings are simulated." hidden></canvas>
+<section id="soundGate" aria-label="Jakarta Night Search soundtrack" hidden>
+ <div class="entryActions">
+   <button id="withAudio" disabled>Start with sound</button>
+   <button id="withoutAudio" disabled>Start muted</button>
+   <button id="gateAtlas">Explore atlas ↗</button>
+ </div>
+ <p id="audioStatus" role="status">Preparing Jakarta…</p>
+ <a id="openAudio" target="_blank" rel="noopener" hidden>Open audio ↗</a>
+</section>
 <section id="filmMenu" hidden aria-label="Jakarta story">
- <button id="radio" aria-pressed="false">Sound off</button>
+ <button id="radio" aria-pressed="false">Enable sound</button>
  <button id="cutMenu" aria-expanded="false" aria-controls="chapters">Scenes</button>
  <button id="skip">Explore atlas ↗</button>
  <div id="chapters" hidden>
@@ -59,6 +68,6 @@
   <iframe title="OpenStreetMap explorer" id="pick"></iframe>
 </dialog>
 <noscript><a href="../docs/collection.html">Open the illustrated collection</a></noscript>
-<script src="flight/survey.js?mix=jakarta-stereo-02"></script>
+<script src="flight/survey.js?mix=night-03"></script>
 </body>
 </html>

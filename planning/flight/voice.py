@@ -9,8 +9,8 @@ import json
 import subprocess
 
 import numpy as np
-from scipy.signal import butter, sosfilt
-from scipy.ndimage import uniform_filter1d
+from scipy.signal import butter, sosfilt, stft, istft
+from scipy.ndimage import uniform_filter1d, median_filter
 from scipy.io import wavfile
 
 from foley import effects
@@ -68,6 +68,27 @@ def dialogue(take, lines):
     return voice, uniform_filter1d(bed,round(.075*RATE))
 
 
+def score_detail(track):
+    """Recover sustained notes behind transients in the reference recording."""
+    # Identify sustained partials relative to neighbouring frequencies. Use
+    # the same mask on both channels to preserve the stereo image.
+    params = dict(fs=RATE, nperseg=8192, noverlap=7168)
+    freq, _, pairs = stft(track.T.astype('f'), **params)
+    top = np.searchsorted(freq, 1800)
+    energy = np.abs(pairs[:, :top]).mean(axis=0)
+    held = median_filter(energy, (1, 13))
+    floor = median_filter(energy, (17, 1))
+    mask = (held**2 / (held**2+4*floor**2+1e-10))**2
+    mask *= np.minimum(1, (held*2/(energy+.00001)))
+    mask *= np.interp(freq[:top], [0,40,82,430,890,1800], [0,.27,1,1,.58,0])[:,None]
+    pairs[:, :top] *= mask
+    pairs[:, top:] = 0
+    notes = istft(pairs, **params)[1].T[:N]
+    power = uniform_filter1d(np.mean(notes.astype(float)**2,axis=1), round(.45*RATE))
+    lift = uniform_filter1d(np.clip(.030/np.sqrt(np.maximum(power,1e-10)),.55,8),round(.24*RATE))
+    return notes*lift[:,None]
+
+
 def stereo_mix(voice, bed, track):
     t = np.arange(N)/RATE
     rate, music = wavfile.read(track)
@@ -84,8 +105,32 @@ def stereo_mix(voice, bed, track):
     # Tame short radio tail clicks from the old voice channel.
     for at, width in [(16.04,.09),(20.08,.155),(26.08,.12)]:
         level *= 1-.68*np.exp(-((t-at)/width)**2)
-    music *= (level * compression * bed**.81)[:,None]
-    foley = effects(RATE,N) * (.22+.78*bed[:,None])
+    # Lift tonal material from the source while keeping the power cut quiet.
+    notes = score_detail(music)
+    presence = np.interp(t,[0,2.4,9,14.18,19,27.5,31.3,34,39.99,44,46.56,47,53,58,61.8,62.30],
+                       [.78,1.0,1.05,.72,1.05,1.28,1.17,.86,1.12,1,.83,.03,.41,.95,.72,0])
+    # Carry the reference's two-beat tunnel phrase into the city shots.
+    # Edit only this recording. Trim before the following cut to the square.
+    length = round(1.334*RATE)
+    start = round(40.58*RATE)
+    pulse = sosfilt(butter(2,(46,1300),btype="bandpass",fs=RATE,output="sos"),music[start:start+length],axis=0)
+    fade = np.sin(np.linspace(0,np.pi/2,round(.081*RATE)))**2
+    pulse[:len(fade)] *= fade[:,None]
+    pulse[-len(fade):] *= fade[::-1,None]
+    pulse *= .046/np.sqrt(np.mean(pulse**2))
+    backing = np.zeros_like(music)
+    for at in range(start-28*length,start-10*length,length):
+        backing[at:at+length] = pulse
+    pulse_level = np.interp(t,[0,3,4.5,6.28,8.5,11.6,13.85,15,19,21.54,25.9,27.2,62],
+                            [0,0,.82,.92,.85,.28,0,.72,.96,.85,.76,0,0])
+    # Give the voice a little more room during the opening thunder and the
+    # low impact at the end of the Blok M shot.
+    balance = np.interp(t,[0,.48,2.82,3.06,13.88,14.08,15.64,16,62],[1,.8,.8,1,1,.83,.83,1,1])
+    music *= (level * compression * bed**.74)[:,None]
+    music += notes*(presence*bed**.45)[:,None]
+    music += backing*(pulse_level*bed**.52)[:,None]
+    music *= balance[:,None]
+    foley = effects(RATE,N) * (.17+.67*bed[:,None])
     # Dry voice stays dead centre. Subtle early wall returns only underground.
     stereo = voice[:,None] + music + foley
     room = np.interp(t,[28.52,28.74,31.28,31.53,34.88,35.24,40.54,41.6],[0,1,1,.32,.32,1,1,0])

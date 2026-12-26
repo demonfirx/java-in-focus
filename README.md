@@ -17,7 +17,7 @@ The atlas features Monas, Borobudur, Prambanan, Toraja, Lake Toba, Padar and Kel
 ## Explore
 
 - Drag or use the arrow keys to orbit. Pinch, scroll or use + and − to zoom. Escape returns to the aerial view. Reduced motion skips camera flights and holds the train still.
-- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. Choose **Sound off** to hear the full mix. To listen from the first thunderclap, choose **Scenes → Bundaran HI** with sound on. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
+- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. Choose **Start with sound** for the full stereo mix from the first thunderclap. The camera follows the audio clock. **Start muted** keeps **Enable sound** visible. A failed start offers **Retry sound** and a direct audio link. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
 - **Gambir +** in Jakarta includes the flame, railway, platform and carriage. **Views +** offers closer angles at the other six sites. **Share view** copies a camera link.
 - **Map** opens a searchable OpenStreetMap view. Search for Gambir and select its station marker to follow the train. Select a place and tilt into 3D. The six overlays are approximate. The Toraja model illustrates a village arrangement, so its regional map stays separate from the 3D model.
 - **Field notes** opens the CPU-rendered gallery, measurements and original sources. It also works without WebGL.
@@ -30,7 +30,7 @@ The story has its own sets. Four OpenStreetMap extracts supply detailed footprin
 - `planning/flight/story.js` contains the shot list, camera curves, reflection pass and final grade. `studio.js`, `district.js`, `street.js`, `cast.js` and `transit.js` build the sets. The laptop reuses earlier views from this same render.
 - `instruments.js` draws the overlay. `lines.json` supplies the new yellow-light story, captions and voice sheet. The supplied ElevenLabs Elowen take keeps its original pitch and speed. The edit changes the gaps between phrases.
 - `cues.json` shares the timing of sound effects and visual accents. Watch the two rings under the lanterns at 13.44 and 13.64 seconds. The scanner then crosses the SCBD tower and pulses five times down the carriage aisle. The keys at the desk draw the route on screen.
-- `backing.py` blends two instrumental estimates of the original stereo mix. `foley.py` adds stereo rain, passing trains, scanner returns, switching relays and keystrokes. `voice.py` keeps dialogue in the centre, adds short wall reflections underground and lowers the backing under the whispers.
+- `backing.py` blends two instrumental estimates of the original stereo mix. `foley.py` adds stereo rain, passing trains, scanner returns, switching relays and keystrokes. `voice.py` brings out sustained notes and reprises a two-beat phrase from the tunnel during the city shots. It keeps dialogue in the centre, adds short wall reflections underground and lowers the backing under whispers.
 - Run `node tests/jakarta.cjs` with `ATLAS_URL` set to the site root including the trailing slash to check the script, mobile layout and cinematic transitions.
 - For camera checks, use `?frame=390` for the 13-second mark at 30 fps, or `?at=12.9` to enter the moving scene. These are reference timestamps. Actual display frame rate depends on the browser.
 
@@ -48,7 +48,7 @@ python build_site.py
 python tests/sound.py build/take.mp3
 ```
 
-With `ATLAS_URL` set to the site root including its trailing slash, run `node tests/sound.cjs` in the same environment as the Jakarta browser tests. It checks the loaded mix, sound toggle, chapter seeks, final line and return to the atlas.
+With `ATLAS_URL` set to the site root including its trailing slash, run `node tests/sound.cjs` in the same environment as the Jakarta browser tests. It records and decodes three samples from the browser audio stream and checks their levels, chapter seeks, the final line and the return to the atlas. Run `node tests/entry.cjs` to simulate a phone and verify recovery after an audio start is denied.
 
 ## Two views of the same places
 

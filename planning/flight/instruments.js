@@ -1,3 +1,4 @@
+import {soundtrack} from './sound.js';
 import * as T from 'three';
 import {locator} from './accents.js';
 import radio from './lines.json';
@@ -29,28 +30,10 @@ const levels=[
 const clip=v=>Math.min(1,Math.max(0,v)),pad=(v,n=2)=>String(Math.round(v)).padStart(n,'0');
 const hot='#fdc700',cold='#f3f5ff',dim='#c5c5d1';
 function dms(n){const m=(Math.abs(n)%1)*60;return Math.floor(Math.abs(n))+'°'+pad(Math.floor(m))+'′'+((m%1)*60).toFixed(1)+'″'}
-export function createDisplay(seek,leave){
+export function createDisplay(seek,leave,begin){
  const hud=$('#storyHUD'),ctx=hud.getContext('2d'),box=$('#filmMenu'),panel=$('#chapters');
- const sound=$('#radio'),audio=new Audio();
- audio.preload='auto';
- let time=0,audible=false,shown=false,w,h,small,S,handle,playRequest=0;
- const trackURL='flight/radio.mp3?mix=jakarta-stereo-02';
- // Plain static servers may report a zero-length seek range even after
- // buffering the entire MP3. A local Blob supports accurate chapter jumps.
- audio.addEventListener('canplay',async()=>{
-   const ranges=audio.seekable;
-   if(location.protocol==='file:'||(ranges.length&&ranges.end(ranges.length-1)>.01))return;
-   try{
-     const response=await fetch(trackURL);
-     if(!response.ok)return;
-     const blob=await response.blob();
-     const current=audio.seekable;
-     if(current.length&&current.end(current.length-1)>.01)return;
-     playRequest++;
-     audio.src=URL.createObjectURL(blob);
-     if(shown&&audible)sync(time);
-   }catch(error){console.warn('Could not cache audio for seeking',error)}
- },{once:true});
+ let time=0,shown=false,w,h,small,S,handle;
+ const track=soundtrack(t=>{begin(t);wake()},leave);
  function size(){
    w=innerWidth;h=innerHeight;
    const d=Math.min(2,devicePixelRatio);
@@ -63,29 +46,19 @@ export function createDisplay(seek,leave){
    handle=setTimeout(()=>{if(panel.hidden&&!box.contains(document.activeElement))box.classList.add('quiet')},2600)
  }
  function wake(){if(shown){box.classList.remove('quiet');hide()}}
- function sync(t){
-   if(!audible||!shown)return;
-   const track=++playRequest;
-   audio.currentTime=t;
-   audio.play().catch(()=>{if(track!==playRequest)return;sound.textContent='Sound off';sound.setAttribute('aria-pressed','false');audible=false})
- }
  function open(){
    box.classList.remove('quiet');
-   shown=true;document.body.classList.add('screening');hud.hidden=false;box.hidden=false;
-   if(!audio.hasAttribute('src'))audio.src=trackURL;
-   wake()
+   shown=true;document.body.classList.add('screening');hud.hidden=false;
+   track.open()
  }
  function close(){
-   shown=false;playRequest++;clearTimeout(handle);audio.pause();panel.hidden=true;
-   $('#cutMenu').setAttribute('aria-expanded','false');hud.hidden=true;box.hidden=true;document.body.classList.remove('screening');
+   shown=false;clearTimeout(handle);track.close();panel.hidden=true;
+   $('#cutMenu').setAttribute('aria-expanded','false');hud.hidden=true;document.body.classList.remove('screening');
  }
  function toggle(){panel.hidden=!panel.hidden;$('#cutMenu').setAttribute('aria-expanded',String(!panel.hidden));wake()}
  $('#cutMenu').onclick=toggle;$('#skip').onclick=leave;
  for(const b of panel.querySelectorAll('[data-cut]'))b.onclick=()=>{toggle();seek(+b.dataset.cut);b.blur()};
- sound.onclick=()=>{
-   audible=!audible;sound.textContent=audible?'Sound on':'Sound off';sound.setAttribute('aria-pressed',String(audible));
-   if(audible)sync(time);else {playRequest++;audio.pause()}sound.blur();wake()
- };
+ $('#radio').onclick=()=>{track.toggle(time);wake()};
  window.addEventListener('pointermove',wake,{passive:true});
  window.addEventListener('pointerdown',e=>{
    if(shown&&!panel.hidden&&!box.contains(e.target))toggle();wake()
@@ -93,7 +66,7 @@ export function createDisplay(seek,leave){
  window.addEventListener('keydown',e=>{
    if(!shown)return;
    if(e.key==='Escape'){if(!panel.hidden)toggle();else leave();e.preventDefault();e.stopImmediatePropagation()}
-   if(!panel.hidden&&e.key!=='Escape')return;
+   if(track.waiting||!panel.hidden)return;
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
      seek(Math.min(62,Math.max(0,time+(e.key==='ArrowLeft'?-3:3))));e.preventDefault();e.stopImmediatePropagation()
    }
@@ -190,10 +163,6 @@ export function createDisplay(seek,leave){
  const buttons=[...panel.querySelectorAll('[data-cut]')];
  function draw(t,k,camera,count){
    time=t;hud.dataset.frame=String(Math.floor(t*30+1e-6));
-   if(audible&&!audio.seeking&&audio.readyState>=2&&Math.abs(audio.currentTime-t)>.22){
-     const ranges=audio.seekable;
-     if(ranges.length&&ranges.end(ranges.length-1)>=t)audio.currentTime=t;
-   }
    ctx.clearRect(0,0,w,h);
    const cx=w*.5,cy=h*.5,padX=small?18:45*S,padY=small?22:36*S,R=w-padX;
    ctx.shadowColor='#000a';ctx.shadowBlur=6;
@@ -282,5 +251,5 @@ export function createDisplay(seek,leave){
    caption(t)
  }
 
- return {draw,size,sync,open,close,suspend:()=>{playRequest++;audio.pause()}}
+ return {draw,size,open,close,track}
 }

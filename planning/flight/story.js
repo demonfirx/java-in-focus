@@ -168,7 +168,7 @@ export function createFilm(renderer,enter,exit){
  const quilt=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{...U,img:{value:frameOut.texture}},
  vertexShader:'varying vec2 tex;void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:filmShader}));
  effects.add(quilt);
- let started=0,live=false,still=false,hold=-1,data,previous,token=0,prepared=false;
+ let live=false,still=false,hold=-1,data,previous,token=0,prepared=false;
  const cache=new Map();
  let monitor;
  // Render a second, wide gate. A portrait camera sees only the centre of
@@ -192,7 +192,10 @@ export function createFilm(renderer,enter,exit){
    frameOut.setSize(U.res.value.x,U.res.value.y);
    camera.aspect=oldAspect;camera.fov=oldFov;camera.updateProjectionMatrix()
  }
- const ui=createDisplay(seek,leave);
+ const ui=createDisplay(seek,leave,t=>{
+   still=false;
+   draw(t)
+ });
  function clear(){
    for(const value of cache.values())destroy(value);
    cache.clear();monitor=null;scene.clear();previous=null;
@@ -211,7 +214,7 @@ export function createFilm(renderer,enter,exit){
  function seek(t){
    if(!live||!data)return;
    still=false;hold=-1;
-   started=performance.now()/1000-t;ui.sync(t);draw(t);
+   ui.track.seek(t);draw(t);
  }
  function size(){
    const w=innerWidth,h=innerHeight;
@@ -291,21 +294,21 @@ export function createFilm(renderer,enter,exit){
      }
      prepared=true;
      bridge=shot(3.64).cam;draw(3.64);capture();draw(pos);
-     started=performance.now()/1000-pos;ui.sync(pos)
+     ui.track.ready(pos,still)
    }catch(error){console.error(error);leave()}
  }
  function tick(){
    if(!live||!prepared)return;
    if(still){draw(hold<0?clamp(Number(new URLSearchParams(location.search).get('frame'))/30,0,62.27):hold);return}
-   const t=performance.now()/1000-started;
+   const t=ui.track.clock();
    if(t>=D){leave();return}
    draw(t)
  }
  window.addEventListener('resize',()=>{if(live)size()});
  document.addEventListener('visibilitychange',()=>{
    if(!live||!prepared||still)return;
-   if(document.hidden)ui.suspend();
-   else {started=performance.now()/1000-hold;ui.sync(hold)}
+   if(document.hidden)ui.track.suspend();
+   else ui.track.resume();
  });
  return {get active(){return live},start,tick,leave}
 }
