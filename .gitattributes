@@ -2,3 +2,6 @@
 *.webp binary
 *.woff2 binary
 *.jpg binary
+docs/flight/models/*.js binary
+docs/flight/survey.js -diff linguist-generated=true
+docs/flight/overlay.js -diff linguist-generated=true

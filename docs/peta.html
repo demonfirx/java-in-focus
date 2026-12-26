@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Explore the map · Seven Wonders of Indonesia</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Search seven Indonesian landmarks on the map, tilt into 3D, and compare the reconstructed models with mapped outlines.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="stylesheet" href="peta.css">
+<script src="places.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js" integrity="sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp" crossorigin="anonymous" defer></script>
+<script src="flight/overlay.js" defer></script>
+<script src="peta.js" defer></script>
+</head>
+<body>
+<main aria-label="Explore Indonesia">
+  <section id="map" aria-label="Interactive map of the seven wonders"></section>
+  <div id="note" role="status">Loading the map…</div>
+  <header>
+    <div class="brand"><svg width="42" height="42" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#0a4b43"/><circle cx="31" cy="13.5" r="5" fill="#ffad69"/><path d="m6 31 13-16 9 11 5-6 9 11M9 35h30M15 39h18M15 21h8" stroke="white" stroke-width="2.2" stroke-linejoin="round"/></svg><div>Seven Wonders<small>INDONESIA</small></div></div>
+    <form role="search">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg>
+      <input id="q" type="search" placeholder="Search the seven wonders" aria-label="Search by wonder, city or island" autocomplete="off">
+    </form>
+  </header>
+  <aside aria-label="Explore places">
+    <button id="sheet" aria-expanded="false" aria-controls="content">Show places</button>
+    <div id="content">
+      <section id="list">
+        <div id="filters" role="group" aria-label="Category">
+          <button data-type="all" aria-pressed="true">All</button>
+          <button data-type="culture" aria-pressed="false">Culture</button>
+          <button data-type="nature" aria-pressed="false">Nature</button>
+        </div>
+        <h1 id="count" aria-live="polite">Seven wonders</h1>
+        <div id="rows"></div>
+      </section>
+      <section id="detail" hidden>
+        <button id="back">← &nbsp; Back to results</button>
+        <div id="visual">
+          <img alt="" id="preview">
+          <button id="rotate">Explore 360°</button>
+        </div>
+        <div id="spin" hidden><label for="angle">Model view</label><input id="angle" type="range" min="0" max="47" value="0" aria-label="Rotate model"><output for="angle">0°</output></div>
+        <div id="info"></div>
+      </section>
+    </div>
+  </aside>
+  <div id="controls" role="group" aria-label="Map tools">
+    <button id="all" title="Show all seven" aria-label="Show all seven"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+    <button id="tilt" aria-pressed="false" title="Switch between 3D and 2D">3D</button>
+    <button id="north" aria-label="Reset bearing" title="North up">N ↑</button>
+    <div><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+  </div>
+  <div id="credit"><a href="https://maplibre.org/">MapLibre</a> · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
+  <noscript>Enable JavaScript to try the map. <a href="./collection.html">Browse the collection</a></noscript>
+</main>
+</body>
+</html>

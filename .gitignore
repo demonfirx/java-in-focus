@@ -5,3 +5,8 @@ build/
 __pycache__/
 *.pyc
 node_modules/
+planning/*.jpg
+planning/PLAN.md
+planning/flight/models/
+planning/flight/survey.js
+planning/flight/overlay.js

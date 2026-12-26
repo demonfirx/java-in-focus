@@ -1,12 +1,31 @@
-# Seven Wonders of Indonesia, built from numbers
+# Seven Wonders of Indonesia · 3D Atlas
 
-![Borobudur in the morning, with Merbabu and Merapi behind it](docs/img/borobudur/hero-s.webp)
+[![Jakarta after dark in the interactive atlas](docs/img/atlas.jpg)](https://demonfirx.github.io/seven-wonders-indonesia/)
 
-**[Open the website](https://demonfirx.github.io/seven-wonders-indonesia/)** to turn each wonder around and read its real sizes.
+**[Fly over Jakarta](https://demonfirx.github.io/seven-wonders-indonesia/)** · [Board the train at Gambir](https://demonfirx.github.io/seven-wonders-indonesia/#monas?view=3) · [Search the map](https://demonfirx.github.io/seven-wonders-indonesia/peta.html) · [Compare the seven](https://demonfirx.github.io/seven-wonders-indonesia/collection.html#scale)
 
-Monas, Borobudur, Prambanan, Tongkonan, Lake Toba, Padar and Kelimutu. Not one picture is a photo. Python builds the shapes from published sizes, map outlines and height data. A ray tracer written from scratch in C++ lights them on an ordinary processor, with no graphics card.
+At night, the streets around Monas light up. Follow the elevated railway to Gambir, look down the aisle of a passenger coach, then cross the islands to Borobudur, Prambanan, Toraja, Lake Toba, Padar and Kelimutu. These are our seven picks.
 
-There is no official list of seven, so the choice is ours.
+## Explore
+
+- Drag or use the arrow keys to orbit. Pinch, scroll or use + and − to zoom. Escape returns to the aerial view. Reduced motion skips camera flights and holds the train still.
+- The 30-second Jakarta flight moves from Monas to the railway and back. **Gambir +** in Jakarta includes the flame, railway, platform and carriage. **Views +** offers closer angles at the other six sites. **Share view** copies a camera link.
+- **Map** opens a searchable OpenStreetMap view. Search for Gambir and select its station marker to follow the train. Select a place and tilt into 3D. The six overlays are approximate. The Toraja model illustrates a village arrangement, so its regional map stays separate from the 3D model.
+- **Field notes** opens the CPU-rendered gallery, measurements and original sources. It also works without WebGL.
+
+## Two views of the same places
+
+Python generates the geometry. The gallery uses a CPU ray tracer written in C++ with Embree. The live atlas renders lighter versions of the same scenes with Three.js and WebGL 2. The map loads MapLibre from jsDelivr and vector tiles from OpenFreeMap when opened. The survey scenes are served locally with the site.
+
+Rail alignments and platform outlines are derived from the OpenStreetMap way IDs in [gambir.json](planning/flight/gambir.json), expressed in metres east and north of 106.82715° E, 6.17539° S. The viaduct, station finishes, coaches, passengers and service are illustrative. See [KAI’s account of Gambir](https://www.kai.id/en/heritage/stasiun/dari-halte-koningsplein-ke-stasiun-gambir). Weather, distant towers and lighting are artistic choices. The clock shows local time. Coordinates and elevation describe the virtual camera. This site does not track vehicles or people.
+
+## Run the atlas
+
+Serve the checked-in `docs/` with `python -m http.server 5719 --directory docs`. No compiler or map key is needed. The map requires internet access.
+
+For edits, install Node.js 22 or newer and Pillow in Python. Run `npm ci`, `npm run bundle`, then `python build_site.py`. Run `python -m tests.site` and `npm test` (Chrome installed). Set `ATLAS_URL` to test an existing deployment. GitHub Pages serves `docs/` on main.
+
+The atlas sources live in `planning/`. The checked-in model packets and bundles in `docs/flight/` allow a fresh site build without regenerating the CPU scenes. After rebuilding the original meshes you can regenerate the packets with `python planning/flight/export.py` and the map outlines with `python planning/make_preview_data.py`. Run `python build_site.py` again before publishing.
 
 ## What is real and what is a guess
 
@@ -14,7 +33,7 @@ Every wonder's page has a table with the real size, the size in the model, and w
 
 The carved reliefs are drawn by formula in the style of the originals. They are not copies.
 
-## Build it yourself
+## Rebuild the CPU gallery
 
 Made on Windows with Python 3.13. You need two downloads, unpacked in `.tools/`:
 
@@ -56,9 +75,10 @@ python -m tests.site            # every link and picture in place?
 
 ## Licences
 
-The code is under the [MIT licence](LICENSE). The data keeps its own:
+The code is under the [MIT licence](LICENSE). Data and libraries retain their own licences.
 
-- Map shapes: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+- [Three.js](docs/flight/THREE-LICENSE.txt) under MIT, [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt) and [OpenFreeMap](https://openfreemap.org/) with [OpenMapTiles](https://openmaptiles.org/).
+- Map shapes and station data from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
 - Heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), made from SRTM and other open sources ([full credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)).
 - Ground colour: [Sentinel-2 cloudless](https://s2maps.eu) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2016 & 2017, CC BY 4.0.
 - Rays: [Intel Embree](https://www.embree.org/), Apache 2.0.
