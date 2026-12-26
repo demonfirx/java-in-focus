@@ -118,6 +118,35 @@ async function run() {
     await p.waitForURL('**/collection.html#scale');
     assert.ok(await p.locator('#scale').isVisible());
     console.log('PASS tilted map, search, return, narrow viewports and old gallery links');
+    // Enter the cinematic loop explicitly, keeping the atlas accessible
+    // by default for visitors with reduced motion.
+    await p.setViewportSize({width:1280,height:720});
+    await p.goto(base+'?frame=390',{waitUntil:'domcontentloaded'});
+    await p.waitForFunction(()=>document.querySelector('#storyHUD').dataset.frame==='390');
+    assert.equal(await p.locator('#world').isVisible(),true);
+    assert.equal(await p.locator('#places').isVisible(),false);
+    await p.locator('#radio').click();
+    await p.waitForFunction(()=>document.querySelector('#radio').getAttribute('aria-pressed')==='true');
+    const cuts=await p.locator('[data-cut]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.cut)));
+    assert.equal(cuts.length,10);
+    for (const [i,t] of cuts.entries()) {
+      if(i===8)await p.setViewportSize({width:390,height:844});
+      await p.click('#cutMenu');
+      await p.locator('#chapters button').nth(i).click();
+      await p.waitForFunction(t=>{
+        const frame=Number(document.querySelector('#storyHUD').dataset.frame);
+        return frame>=Math.floor(t*30) && frame<Math.floor((t+1.8)*30);
+      },t);
+      assert.equal(await p.evaluate(()=>document.querySelector('#world').getContext('webgl2').isContextLost()),false);
+    }
+    await p.click('#skip');
+    await here('monas');
+    await p.click('#storyLink');
+    await p.waitForFunction(()=>document.querySelector('#storyHUD').dataset.frame==='0'||Number(document.querySelector('#storyHUD').dataset.frame)<120);
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('#filmMenu').isVisible(),false);
+    assert.ok(await noOverflow());
+    console.log('PASS Jakarta chapters, reference frame, radio controls, atlas and replay');
     assert.deepEqual(errors,[]);
   } finally { await browser.close() }
 }

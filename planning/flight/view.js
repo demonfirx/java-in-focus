@@ -1,3 +1,4 @@
+import {createFilm} from './story.js';
 import {decode,geometry} from "./packet.js";
 import * as T from "three";
 import {gambir} from "./rail.js";
@@ -45,27 +46,21 @@ for(const key of ['clock','phase','extent','city','land','heat','base','lift'])v
 vars.center={value:new T.Vector2()};
 const shader=new T.ShaderMaterial({uniforms:vars,vertexShader:vertex,fragmentShader:surface,side:T.DoubleSide});
 let renderer,scene,root,cam,id,site,anim,lit=false,pending=0,orb,aim,phase=1,t=0;
+let film,afterFilm=false;
 let train, railView='', shot=-1, started=0, linkPose=null;
 const clamp=T.MathUtils.clamp;
 const ease=x=>x*x*(3-2*x);
 const target=new T.WebGLRenderTarget(16,16,{depthBuffer:true,samples:0,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
 target.texture.generateMipmaps=true;
 const fx=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1);
-const post=new T.ShaderMaterial({uniforms:{img:{value:target.texture},rain:{value:0},sec:{value:0},zoomBlur:{value:0}},vertexShader:`
+const post=new T.ShaderMaterial({uniforms:{img:{value:target.texture},rain:{value:0},sec:{value:0}},vertexShader:`
  varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`
- varying vec2 at;uniform sampler2D img;uniform float sec,rain,zoomBlur;
+ varying vec2 at;uniform sampler2D img;uniform float sec,rain;
  float hash(vec2 x){return fract(52.982*fract(dot(x,vec2(.06711056,.00583715))));}
  void main(){
  vec2 s=at-.5;
  vec3 c=texture2D(img,at).rgb;
- if(zoomBlur>.001){
-   vec3 sweep=c;
-   for(int i=1;i<9;i++){
-     sweep+=textureLod(img,at-s*(float(i)*.046*zoomBlur),zoomBlur*1.35).rgb;
-   }
-   c=mix(c,sweep/9.,zoomBlur)*(1.-zoomBlur*.26);
- }
  vec3 bloom=textureLod(img,at,3.).rgb*.65+textureLod(img,at,5.).rgb*.35;
  c+=max(bloom-.24,vec3(0.))*.43;
  if(rain>.01){
@@ -241,8 +236,7 @@ function move(mode){
  if(mode==='scan'){lit=false;$('#thermal').setAttribute('aria-pressed','false')}
  if(mode!=='scan')phase=1;
  const start=mode==='scan'?unpack(site[7]):orb.slice(), end=unpack(site[mode==='near'?9:8]);
- const journey=mode==='scan'&&id==='monas';
- anim={mode,start,end,journey,at:0,len:journey?30:mode==='scan'?16:2.7};
+ anim={mode,start,end,at:0,len:mode==='scan'?16:2.7};
  if(mode==='scan'){
    anim.start[3]-=.52;
    phase=0;
@@ -252,30 +246,12 @@ function move(mode){
 function stopFlight(){
  phase=1;aim=orb.slice();anim=null;selectMode('');
 }
-// A single pass from the city to the railway. All cuts are real camera
-// changes in the scene, with a short radial blur to bridge the move.
-function stationPass(time){
- const i=time<18.5?1:time<22?2:time<26.5?3:-1;
- if(i!==shot){
-   if(i<0)resetShot();
-   else {shot=i;railView=details[id][i][1];started=t;locationTitle()}
- }
- if(i<0){
-   orb=tween(unpack([569,63,298,83,-50,26,46]),anim.end,ease((time-26.5)/3.5));
- }
-}
 function frame(dt){
- post.uniforms.zoomBlur.value=0;
  if(anim){
   anim.at+=dt;
-  const vMode=anim.mode, v=Math.min(1,anim.at/(anim.journey?16:anim.len)),scan=vMode==='scan';
-  if(anim.journey){
-    const cut=Math.min(...[14,18.5,22,26.5].map(t=>Math.abs(anim.at-t)));
-    post.uniforms.zoomBlur.value=ease(Math.max(0,1-cut/.52));
-  }
+  const vMode=anim.mode, v=Math.min(1,anim.at/anim.len),scan=vMode==='scan';
   phase=scan?Math.min(1,v*4.2):1;
   if(!scan)orb=tween(anim.start,anim.end,ease(v));
-  else if(anim.journey&&anim.at>=14)stationPass(anim.at);
   else if(v<.48){
     const f=v/.48;
     orb=tween(anim.start,anim.end,ease(Math.max(0,(f-.15)/.85)));
@@ -346,7 +322,9 @@ window.scenePacket=async (slug,data)=>{
    b.lastElementChild.textContent=b.dataset.site===id?'● HERE':'GO';
  }
  notice.hidden=true;
- orb=unpack(site[8]);move('scan');applyLink();frame(0);updateHUD();
+ orb=unpack(site[8]);move(afterFilm?'aerial':'scan');
+ if(afterFilm){stopFlight();selectMode('aerial');afterFilm=false}
+ applyLink();frame(0);updateHUD();
  }catch(e){fail();console.error(e)}
 };
 let wanted='';
@@ -385,6 +363,7 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
 canvas.addEventListener('wheel',e=>{e.preventDefault();input(0,0,Math.exp(clamp(e.deltaY*.0012,-.3,.3)))},{passive:false});
 window.addEventListener('keydown',e=>{
+ if(film?.active)return;
  if(e.ctrlKey||e.altKey||e.metaKey||locator.open||$('#sharing').open)return;
  const fn={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.1],ArrowDown:[0,-.1],'+':[0,0,.83],'=':[0,0,.83],'-':[0,0,1.2]}[e.key];
  if(fn){e.preventDefault();input(...fn)}
@@ -443,6 +422,7 @@ function applyLink(){
  lit=!railView&&params.get('height')==='1';$('#thermal').setAttribute('aria-pressed',lit);
 }
 function navigate(){
+ if(film?.active){film.leave();return}
  const [slug,params]=location.hash.slice(1).split('?');
  if(['seven','how','scale'].includes(slug)){location.replace('../docs/collection.html#'+slug);return}
  linkPose=new URLSearchParams(params);
@@ -467,6 +447,7 @@ $('#share').onclick=async()=>{
 };
 function tick(now){
  const dt=Math.min(.13,(now-prev)*.001);prev=now;
+ if(film?.active){if(!document.hidden)film.tick();return}
  if(!root||document.hidden||locator.open)return;
  if(reduced.matches && anim){orb=anim.end;resetShot();stopFlight()}
  if(!reduced.matches){t+=dt;lastStatic=null}
@@ -487,5 +468,20 @@ try{
    $('#details').href='../docs/'+slug+'/index.html';$('#atlas').href='peta.html#'+slug;
    $('h1').textContent=sites[slug][0];$('#tag').textContent=sites[slug][1];
  }
- init();window.onhashchange=navigate;navigate();renderer.setAnimationLoop(tick);
+ init();
+ const query=new URLSearchParams(location.search);
+ const stopAt=query.has('frame')&&Number.isInteger(Number(query.get('frame')));
+ film=createFilm(renderer,()=>{showShots(false);menu.setAttribute('aria-expanded','false');notice.hidden=true},()=>{
+   const url=new URL(location.href);
+   url.searchParams.delete('frame');url.searchParams.delete('at');
+   if(url.hash==='#jakarta')url.hash='#monas';
+   history.replaceState(null,'',url);
+   if(!root){afterFilm=true;navigate()}else {move('aerial');canvas.focus({preventScroll:true})}
+ });
+ $('#storyLink').onclick=()=>film.start();
+ window.onhashchange=navigate;
+ if((!location.hash&&!reduced.matches)||location.hash==='#jakarta'||stopAt||query.has('at')){
+   film.start(clamp(stopAt?Number(query.get('frame'))/30:Number(query.get('at'))||0,0,62.27),stopAt);
+ }else navigate();
+ renderer.setAnimationLoop(tick);
 }catch(e){fail();console.error(e)}

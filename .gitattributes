@@ -3,5 +3,7 @@
 *.woff2 binary
 *.jpg binary
 docs/flight/models/*.js binary
+planning/flight/blocks.js binary
+*.mp3 binary
 docs/flight/survey.js -diff linguist-generated=true
 docs/flight/overlay.js -diff linguist-generated=true

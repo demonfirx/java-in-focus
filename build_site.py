@@ -43,7 +43,7 @@ home = f'''<section class="hero">{img("img/borobudur/hero.webp", "Borobudur in t
 <div class="rays"><div class="pics">{pics}</div><div><label for="r"><output class="big" for="r">100</output>rays per pixel</label><input id="r" type="range" min="0" max="3" step="1" value="3"><p class="say"></p></div></div>
 <dl class="nums"><div><dt>triangles in the seven scenes</dt><dd class="big">{tri/1e9:.1f} billion</dd></div><div><dt>stones, trees, people and other pieces</dt><dd class="big">{pieces:,}</dd></div><div><dt>tiles of light computed for each large picture</dt><dd class="big">3.2 million</dd></div><div><dt>graphics cards used for gallery renders</dt><dd class="big">0</dd></div></dl>
 <h3>Inside the <a href="index.html">3D atlas</a></h3>
-<p>The live view uses simplified models and WebGL on your device. Camera readings use local model coordinates. The sky, weather, train, passengers, city lights and distant buildings are simulated. The tracks and platform outlines come from OpenStreetMap. Read <a href="https://www.kai.id/en/heritage/stasiun/dari-halte-koningsplein-ke-stasiun-gambir">KAI’s history of Gambir</a>.</p>
+<p>The live view uses simplified models and WebGL on your device. Camera readings use local model coordinates. The sky, weather, trains, passengers, city lights and distant buildings are simulated. The opening story uses OpenStreetMap streets and footprints with imagined interiors and a fictional search. Its trip through the <a href="https://landingpage-dev.jakartamrt.co.id/id/info-terkini/stasiun-glodok-dan-kota-telah-terhubung">Phase 2A corridor</a> is a cinematic reconstruction. The separate Gambir views use mapped tracks and platforms. Read <a href="https://www.kai.id/en/heritage/stasiun/dari-halte-koningsplein-ke-stasiun-gambir">KAI’s history of Gambir</a>.</p>
 <p>The <a href="peta.html">map</a> uses <a href="https://maplibre.org/">MapLibre</a>, <a href="https://openfreemap.org/">OpenFreeMap</a> and <a href="https://openmaptiles.org/">OpenMapTiles</a> with © <a href="{S['osm'][1]}">OpenStreetMap contributors</a>. Our <a href="flight/THREE-LICENSE.txt">Three.js</a> overlays illustrate six locations. Toraja opens a regional map because the house arrangement is a composite.</p></div></section>'''.replace("tiles of light computed for each large picture", "pixels in each large picture")
 (OUT/"collection.html").write_text(page("Seven Wonders of Indonesia, built from numbers", "Monas, Borobudur, Prambanan, Tongkonan, Lake Toba, Padar and Kelimutu rebuilt from real sizes and open data, and lit by a home-made ray tracer.", home, "", "home", "img/og.jpg", "collection.html"), encoding="utf8")
 for i, (n, w) in enumerate(W.items()):
@@ -75,6 +75,7 @@ for file in ("index.html", "peta.html", "peta.css", "peta.js", "places.js",
     content = source.read_text(encoding="utf-8-sig")
     content = content.replace("../../docs/", "../").replace("../docs/", "./")
     destination.write_text(content, encoding="utf8")
+shutil.copyfile(src/"flight/radio.mp3", OUT/"flight/radio.mp3")
 for slug in IDS:
     file = f"flight/models/{slug}.js"
     if (src / file).exists():

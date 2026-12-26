@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Seven Wonders of Indonesia · 3D Atlas</title>
-<meta name="description" content="Fly over Jakarta by night, ride the line at Gambir, and explore six more Indonesian landmarks in interactive 3D.">
+<title>Night Search · Seven Wonders of Indonesia 3D Atlas</title>
+<meta name="description" content="Cross Jakarta by night from Blok M to Fatahillah Square, and explore six more Indonesian landmarks in interactive 3D.">
 <meta name="theme-color" content="#0e0d16">
 <meta property="og:title" content="Seven Wonders of Indonesia · 3D Atlas">
 <meta property="og:image" content="https://demonfirx.github.io/seven-wonders-indonesia/img/atlas.jpg">
@@ -14,7 +14,22 @@
 </head>
 <body>
 <canvas id="world" tabindex="0" aria-label="3D scene. Drag or use arrow keys to orbit, scroll or use plus and minus to zoom."></canvas>
-<div id="glass" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<canvas id="storyHUD" aria-label="Fictional Jakarta night search. All characters, scan results and readings are simulated." hidden></canvas>
+<section id="filmMenu" hidden aria-label="Jakarta story">
+ <button id="radio" aria-pressed="false">Sound off</button>
+ <button id="cutMenu" aria-expanded="false" aria-controls="chapters">Scenes</button>
+ <button id="skip">Explore atlas ↗</button>
+ <div id="chapters" hidden>
+   <strong>Jakarta · Night search</strong>
+   <button data-cut="0">00:00　Bundaran HI</button><button data-cut="6.3">00:06　MRT Line 1</button>
+   <button data-cut="9.2">00:09　Blok M</button><button data-cut="14.18">00:14　Melawai</button>
+   <button data-cut="21.54">00:21　SCBD</button><button data-cut="28.51">00:28　Istora</button>
+   <button data-cut="31.42">00:31　Inside the MRT</button><button data-cut="34.86">00:35　Tunnel</button>
+   <button data-cut="41.65">00:42　Kota Tua</button><button data-cut="51.7">00:52　One light</button>
+   <p>Fictional sequence. People, search results and readings are simulated.</p>
+ </div>
+</section>
+<div id="glass"  aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="notice" role="status">Preparing the city…</div>
 <dialog id="sharing"><form method="dialog"><label for="link">Link to this view</label><input id="link" readonly><button>Close</button></form></dialog>
 <header>
@@ -32,7 +47,7 @@
   <div id="shots" hidden></div>
 </section>
 <div class="aside"><div class="metric"><span id="what"></span><strong id="value"></strong></div>
-  <button id="share">Share view ↗</button>
+  <button id="storyLink">Night search</button><button id="share">Share view ↗</button>
   <a id="atlas" href="peta.html#monas"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16M15 5v16"/></svg>Map</a>
   <a id="details" href="../docs/monas/index.html" target="_blank" rel="noopener">Field notes ↗</a>
 </div>

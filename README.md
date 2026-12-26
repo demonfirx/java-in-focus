@@ -2,16 +2,30 @@
 
 [![Jakarta after dark in the interactive atlas](docs/img/atlas.jpg)](https://demonfirx.github.io/seven-wonders-indonesia/)
 
-**[Fly over Jakarta](https://demonfirx.github.io/seven-wonders-indonesia/)** · [Board the train at Gambir](https://demonfirx.github.io/seven-wonders-indonesia/#monas?view=3) · [Search the map](https://demonfirx.github.io/seven-wonders-indonesia/peta.html) · [Compare the seven](https://demonfirx.github.io/seven-wonders-indonesia/collection.html#scale)
+**[Fly over Jakarta](https://demonfirx.github.io/seven-wonders-indonesia/)** · [MRT Istora](https://demonfirx.github.io/seven-wonders-indonesia/?at=28.51) · [Kota Tua](https://demonfirx.github.io/seven-wonders-indonesia/?at=41.65) · [Search the map](https://demonfirx.github.io/seven-wonders-indonesia/peta.html) · [Compare the seven](https://demonfirx.github.io/seven-wonders-indonesia/collection.html#scale)
 
-At night, the streets around Monas light up. Follow the elevated railway to Gambir, look down the aisle of a passenger coach, then cross the islands to Borobudur, Prambanan, Toraja, Lake Toba, Padar and Kelimutu. These are our seven picks.
+One window is still lit in Kota Tua. Start above the fountain at Bundaran HI, descend into the rain at Blok M and follow the MRT beneath the city. The search ends at a laptop in Fatahillah Square.
+
+**Night Search** is a 62.3-second, real-time WebGL interpretation of the supplied *Jakarta, rebuilt in code* film. The scenes run in the browser. The reference footage and soundtrack are not hosted here. All people, matches, scan counts, speed and clock readings are fictional. The scene cuts compress distance and time. The sequence includes fast camera movement and brief glitch effects. [Skip straight to the atlas](https://demonfirx.github.io/seven-wonders-indonesia/#monas).
+
+The atlas features Monas, Borobudur, Prambanan, Toraja, Lake Toba, Padar and Kelimutu. These are our seven picks.
 
 ## Explore
 
 - Drag or use the arrow keys to orbit. Pinch, scroll or use + and − to zoom. Escape returns to the aerial view. Reduced motion skips camera flights and holds the train still.
-- The 30-second Jakarta flight moves from Monas to the railway and back. **Gambir +** in Jakarta includes the flame, railway, platform and carriage. **Views +** offers closer angles at the other six sites. **Share view** copies a camera link.
+- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. **Sound off** toggles the synthetic radio dialogue. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
+- **Gambir +** in Jakarta includes the flame, railway, platform and carriage. **Views +** offers closer angles at the other six sites. **Share view** copies a camera link.
 - **Map** opens a searchable OpenStreetMap view. Search for Gambir and select its station marker to follow the train. Select a place and tilt into 3D. The six overlays are approximate. The Toraja model illustrates a village arrangement, so its regional map stays separate from the 3D model.
 - **Field notes** opens the CPU-rendered gallery, measurements and original sources. It also works without WebGL.
+
+## Building the Jakarta sequence
+
+The story has its own sets. Four OpenStreetMap extracts supply detailed footprints and street lines, with a perimeter of simplified blocks. The selected dataset has 48,378 building records across seven extracts. It is a sample, not a census. Buildings without mapped heights, the skyline, streetscape, coaches, passenger models, station interior, tunnelling stages and museum facade are artistic reconstructions. The MRT ride to Kota is a fictional transition through the [Phase 2A corridor](https://landingpage-dev.jakartamrt.co.id/id/info-terkini/stasiun-glodok-dan-kota-telah-terhubung).
+
+- `data/city.py` fetches the extracts with Overpass and regenerates the compressed packet in `planning/flight/blocks.js` from © OpenStreetMap contributors under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Decode its base64 payload and decompress gzip to get the derived JSON. Coordinates are local metres. Regenerating a newer snapshot may change the geometry.
+- `planning/flight/story.js` contains the shot list, camera curves, reflection pass and final grade. `studio.js`, `district.js`, `street.js`, `cast.js` and `transit.js` build the sets. The laptop reuses earlier views from this same render.
+- `instruments.js` draws the overlay. `lines.json` contains timed radio lines transcribed from the reference. The replacement radio voice uses [Piper en_US-john-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/john/medium) with procedural rain and transit noise. To regenerate locally, run `python planning/flight/voice.py PIPER_PATH MODEL_ONNX_PATH FFMPEG_PATH`.
+- For camera checks, use `?frame=390` for the 13-second mark at 30 fps, or `?at=12.9` to enter the moving scene. These are reference timestamps. Actual display frame rate depends on the browser.
 
 ## Two views of the same places
 
