@@ -4,6 +4,7 @@ import {U,atmosphere,destroy} from './studio.js';
 import {city,districts} from './district.js';
 import {little,square} from './street.js';
 import {station,carriage,tube} from './transit.js';
+import {accents} from './accents.js';
 import {createDisplay} from './instruments.js';
 const D=62.3, clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x));
 const lerp=(a,b,x)=>a+(b-a)*x;
@@ -35,12 +36,12 @@ function shot(t){
  U.rain.value=+(k<5||k===10&&t<54);U.water.value=+(k===2||k===10);
  U.dark.value=+(k!==6);U.air.value=+(k<5||k===10);
  U.intro.value=.23*(1-s(.04,2.46))+.51*s(58.4,60.03);
- U.flash.value=0;
+ accents(t);
  U.rush.value=0;U.mosaic.value=0;
- for(const cut of [4.89,5.46,6.28,8.46,9.2,10.82,11.45,13.72,14.18,20.05,21.54,26.7,28.51,31.42,34.86,37.63,39.99,41.65,46.66,51.81,57.84]){
+ for(const cut of [4.89,5.46,6.28,8.46,9.2,10.82,11.45,14.10,14.18,20.05,21.54,26.7,28.51,31.42,34.86,37.63,39.99,41.65,46.66,51.81,57.84]){
    const d=Math.abs(t-cut);
    U.rush.value=Math.max(U.rush.value,(cut===46.66?.36:.91)*Math.exp(-d*d*16.5));
-   if([5.46,10.82,13.72,20.05,31.42,39.99,46.66].includes(cut))U.mosaic.value=Math.max(U.mosaic.value,1-smooth(d/.154))
+   if([5.46,10.82,14.10,20.05,31.42,39.99,46.66].includes(cut))U.mosaic.value=Math.max(U.mosaic.value,1-smooth(d/.154))
  }
  if(k===0){
    if(t>57){
@@ -55,8 +56,10 @@ function shot(t){
    cam=key([6.29,-21,98,526,5,7,312,67,11],[7.37,1,41,161,0,15,-80,66,-4],[7.968,5,20,-55,2,16,-149,58,4],[8.32,8,24,-152,-5,16,-386,65,8],[9.2,-24,34,-407,84,1,-520,71,-14]);
    U.rush.value=Math.max(U.rush.value,.2)
  }else if(k===2){
-   cam=key([9.2,1,3.4,13,-1,2.3,-14,71,-6],[10.61,0,2.37,-39,0,2.04,-60,65,4],[10.94,-2.6,1.94,-56,-7,2.2,-59,62,-3],[11.45,.26,2.18,17,0,2,-9,62,0],[12.14,0,1.57,6.58,0,1.03,-8,58,0],[13.43,.066,1.59,6.35,.035,1.04,-8,57,0],[14.18,.07,18.45,4.68,0,1.3,-6,72,-9]);
+   cam=key([9.2,1,3.4,13,-1,2.3,-14,71,-6],[10.61,0,2.37,-39,0,2.04,-60,65,4],[10.94,-2.6,1.94,-56,-7,2.2,-59,62,-3],[11.45,.26,2.18,17,0,2,-9,62,0],[12.14,0,1.57,6.58,0,1.03,-8,58,0],[13.44,.07,1.52,6.19,.046,-.93,-8,54,0],[13.79,.08,1.51,6.13,.057,-1.11,-8,54,0],[14.04,.09,6.48,5.25,.04,-3.8,-4,65,-4],[14.18,.07,18.45,4.68,0,1.3,-6,72,-9]);
    if(t<11.9)U.rush.value=Math.max(.29,U.rush.value)
+   // Finish both sonar returns before pulling out of the puddle.
+   if(t>12.1)U.rush.value*=s(13.75,14.13)
  }else if(k===3){
    cam=key([14.18,69,170,110,0,0,26,71,15],[15.67,33,345,243,39,0,71,61,0],[18.3,74,308,249,57,0,66,56,-3],[19.96,89,247,223,61,0,61,55,-3],[21.54,83,594,-433,3,28,-719,66,13]);
    U.heat.value=s(17.38,17.92)*(1-s(19.91,20.27))
@@ -81,7 +84,7 @@ function shot(t){
 }
 function smooth(v){return ease(v)}
 const filmShader=`
-uniform sampler2D img;uniform float sec,rush,rain,flash,intro,mosaic;
+uniform sampler2D img;uniform float sec,rush,rain,flash,intro,mosaic,contact;
 uniform vec2 res;
 varying vec2 tex;
 float h(vec2 v){return fract(sin(dot(v,vec2(35.279,25.123)))*36251.72);}
@@ -92,6 +95,22 @@ void main(){
  float jump=h(vec2(floor(tex.y*18.),floor(sec*22.)));
  float shift=mosaic*step(.48,jump);
  vec2 coord=tex+vec2((jump-.5)*.063*shift,0.);
+ // A few beads near the lens rim catch neon as the camera moves.
+ float glass=0.;
+ if(rain>.01 && r>.32 && sec<46.7){
+   vec2 pane=tex*vec2(res.x/res.y,1.)*7.;
+   vec2 tile=floor(pane);
+   float seed=h(tile+4.);
+   vec2 droplet=fract(pane)-vec2(.2+.6*seed,.29+.43*h(tile));
+   droplet.y+=.054*sin(sec*1.93+seed*21.);
+   droplet.y*=.72;
+   float radius=.035+seed*.073;
+   float edge=length(droplet)/radius;
+   float rim=smoothstep(.34,.54,r)*step(.52,seed);
+   float lens=rim*(1.-smoothstep(.55,1.,edge));
+   coord-=droplet*vec2(res.y/res.x,1.)*.17*lens;
+   glass=rim*exp(-abs(edge-.86)*16.)*max(0.,droplet.y/radius);
+ }
  vec3 c=texture2D(img,coord).rgb;
  if(rush>.01){
    for(int i=1;i<12;i++){
@@ -118,13 +137,19 @@ void main(){
    float a=1.-smoothstep(.0,.62,abs(mod(p.x,2.)-1.));
    c+=.126*a*step(.914,h(cell))*max(0.,1.-abs(mod(p.y,86.)-43.)*.057);
  }
+ c+=vec3(.12,.155,.19)*glass;
+ if(flash>0.){
+   float cloudLight=cloud(tex*4.3+vec2(.6,.1))*.68+.32;
+   c+=vec3(.51,.71,1.)*flash*cloudLight*(.42+tex.y);
+ }
+ if(contact>0.)c*=1.-contact*(.13+.52*r);
  if(intro>0.){
     vec2 p=tex*vec2(2.7,2.1)+sec*.06;
     float density=cloud(p)*.54+cloud(p*3.)*.27+cloud(p*8.)*.16+cloud(p*16.)*.075;
     vec3 fog=vec3(.114,.105,.154)+density*vec3(.435,.36,.367);
     c=mix(c,fog,intro);
  }
- if(sec>12.04&&sec<13.68){
+ if(sec>12.04&&sec<13.17){
    float ripple=fract((sec-12.05)*.9);
    float grid=(1.-smoothstep(.11,.43,length(fract(tex*vec2(200.,112.))-.5)));
    c+=vec3(.2,.35,.5)*grid*exp(-abs(ripple-length(d*vec2(1.54,1.)))*28.);
@@ -208,7 +233,14 @@ export function createFilm(renderer,enter,exit){
      }
    }
    U.sec.value=U.clock.value=t;
-   camera.position.set(...cam.slice(0,3));camera.lookAt(...cam.slice(3,6));camera.rotateZ(cam[7]*Math.PI/180);
+   camera.position.set(...cam.slice(0,3));camera.lookAt(...cam.slice(3,6));
+   if(k===4&&camera.aspect<1){
+     // Narrow screens need extra rightward travel around the tower corner.
+     const portrait=clamp((1-camera.aspect)*2.4);
+     const aim=(.13*ease((t-21.6)/1.5)+.23*ease((t-23.95)/1.58))*(1-ease((t-25.72)/1.44));
+     camera.rotateY(-portrait*aim);
+   }
+   camera.rotateZ(cam[7]*Math.PI/180);
    camera.near=k===10&&t>54?.005:k===2||k===5||k===6?.032:.17;
    camera.fov=Math.min(108,cam[6]*(camera.aspect<1?(t>54&&t<57.84?1.31:1.34):1));camera.updateProjectionMatrix();
    if(t>57.05&&t<57.84){

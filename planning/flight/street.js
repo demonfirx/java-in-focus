@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {set,pick,rand} from './studio.js';
+import cues from './cues.json';
 import {person} from './cast.js';
 const bulb=0xffc488,dark=0x141825;
 function car(s,x,z,a,c){
@@ -210,7 +211,9 @@ const ctx=cv.getContext('2d');
        write(stops[j],54,cy,17,L?'#fff':'#7d8795',700);
      }
      write('RENDER   /   1869 F',25,565,16,'#75869a');
-     write('scene.render( camera )',25,598,16,'#d7eafa');
+     const typed=cues.keys.filter(at=>t>=at).length;
+     const command='scene.render( camera )';
+     write(command.slice(0,Math.ceil(typed*command.length/cues.keys.length))+'_',25,598,16,'#d7eafa');
      for(let i=0;i<10;i++){
        const left=296+i*71;
        if(image)ctx.drawImage(image,0,0,image.width,image.height,left,511,68,48);
@@ -234,7 +237,13 @@ const ctx=cv.getContext('2d');
      const a=paths[Math.floor(u)],b=paths[Math.ceil(u)];
      const X=x+w*(a[0]+(b[0]-a[0])*(u%1)),Y=y+h*(a[1]+(b[1]-a[1])*(u%1));
      ctx.lineTo(X,Y);ctx.stroke();
-     ctx.fillStyle=golden;ctx.beginPath();ctx.arc(X,Y,7,0,2*Math.PI);ctx.fill();ctx.restore()
+     ctx.fillStyle=golden;ctx.beginPath();ctx.arc(X,Y,7,0,2*Math.PI);ctx.fill();
+     const age=t-cues.keys.findLast(at=>t>=at);
+     if(age<.23){
+       ctx.globalAlpha*=1-age/.23;ctx.lineWidth=2;
+       ctx.beginPath();ctx.arc(X,Y,11+age*103,0,2*Math.PI);ctx.stroke()
+     }
+     ctx.restore()
    }
    map.needsUpdate=true
  }

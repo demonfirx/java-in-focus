@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {locator} from './accents.js';
 import radio from './lines.json';
 const $=s=>document.querySelector(s);
 const levels=[
@@ -33,6 +34,23 @@ export function createDisplay(seek,leave){
  const sound=$('#radio'),audio=new Audio();
  audio.preload='auto';
  let time=0,audible=false,shown=false,w,h,small,S,handle,playRequest=0;
+ const trackURL='flight/radio.mp3?mix=jakarta-stereo-02';
+ // Plain static servers may report a zero-length seek range even after
+ // buffering the entire MP3. A local Blob supports accurate chapter jumps.
+ audio.addEventListener('canplay',async()=>{
+   const ranges=audio.seekable;
+   if(location.protocol==='file:'||(ranges.length&&ranges.end(ranges.length-1)>.01))return;
+   try{
+     const response=await fetch(trackURL);
+     if(!response.ok)return;
+     const blob=await response.blob();
+     const current=audio.seekable;
+     if(current.length&&current.end(current.length-1)>.01)return;
+     playRequest++;
+     audio.src=URL.createObjectURL(blob);
+     if(shown&&audible)sync(time);
+   }catch(error){console.warn('Could not cache audio for seeking',error)}
+ },{once:true});
  function size(){
    w=innerWidth;h=innerHeight;
    const d=Math.min(2,devicePixelRatio);
@@ -54,7 +72,7 @@ export function createDisplay(seek,leave){
  function open(){
    box.classList.remove('quiet');
    shown=true;document.body.classList.add('screening');hud.hidden=false;box.hidden=false;
-   if(!audio.hasAttribute('src'))audio.src='flight/radio.mp3?mix=elowen-01';
+   if(!audio.hasAttribute('src'))audio.src=trackURL;
    wake()
  }
  function close(){
@@ -126,6 +144,14 @@ export function createDisplay(seek,leave){
  const fade=x=>clip(x)**2*(3-2*clip(x));
  function dot(X,Y,px,opacity,t){
     ctx.save();ctx.globalAlpha*=opacity;
+    const hit=locator(t);
+    px*=1+.45*hit;
+    if(hit>.005){
+      const r=(18+17*(1-hit))*S;
+      ctx.save();ctx.globalAlpha*=Math.sqrt(hit);ctx.shadowBlur=3;
+      corners(X-r,Y-r,2*r,2*r,r*.32,hot,Math.max(1.2,1.67*S));
+      ctx.restore()
+    }
     const g=ctx.createRadialGradient(X,Y,0,X,Y,px*5);
     g.addColorStop(0,'#ffcd00b0');g.addColorStop(1,'#ffab0000');
     ctx.fillStyle=g;ctx.fillRect(X-px*5,Y-px*5,px*10,px*10);
@@ -164,7 +190,10 @@ export function createDisplay(seek,leave){
  const buttons=[...panel.querySelectorAll('[data-cut]')];
  function draw(t,k,camera,count){
    time=t;hud.dataset.frame=String(Math.floor(t*30+1e-6));
-   if(audible&&audio.readyState>=2&&Math.abs(audio.currentTime-t)>.22)audio.currentTime=t;
+   if(audible&&!audio.seeking&&audio.readyState>=2&&Math.abs(audio.currentTime-t)>.22){
+     const ranges=audio.seekable;
+     if(ranges.length&&ranges.end(ranges.length-1)>=t)audio.currentTime=t;
+   }
    ctx.clearRect(0,0,w,h);
    const cx=w*.5,cy=h*.5,padX=small?18:45*S,padY=small?22:36*S,R=w-padX;
    ctx.shadowColor='#000a';ctx.shadowBlur=6;
@@ -229,10 +258,14 @@ export function createDisplay(seek,leave){
      if(t>6.51&&t<8.83)clue(camera,2.18,17.5,-155+(t-6.29)*17,1,t);
      if(t>11.8&&t<14.12)clue(camera,.26,.03,1.5,fade((t-11.8)*3),t);
      if(t>14.42&&t<20.35)clue(camera,30+17*(t-15),11,61-22*(t-15),1,t);
-     if(t>22.16&&t<25.74)clue(camera,56,112,21.8,1,t);
+     if(t>22.16&&t<25.74){
+       // Keep tracking the reflection across the corner of the tower.
+       const along=fade((t-23.84)/1.9);
+       clue(camera,56-6.1*clip(along*3),112,21.8-36*clip((along-1/3)*1.5),1,t)
+     }
      if(t>30.72&&t<31.34)clue(camera,5.23,1.65,-18,1,t);
-     if(t>32&&t<34.4)clue(camera,.1,1.94,-25,1,t);
-     if(t>38.01&&t<41.51)dot(cx,cy,4*S,.96,t);
+     if(t>32&&t<34.8)clue(camera,.1,1.94,-25,1,t);
+     if(t>38.01&&t<41.65)dot(cx,cy,4*S,.96,t);
      if(t>46.92&&t<52.1)clue(camera,.22,1.17,-.14,1,t);
      if(t>50.44&&t<53.4)label(camera,.22,1.17,-.14,'SOURCE','DESK LAMP',.047);
      ctx.restore();

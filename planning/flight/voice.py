@@ -1,6 +1,6 @@
 """Mix the supplied 45.32 s Elowen take with the 62.3 s Jakarta sequence.
 
-Usage: python planning/flight/voice.py path/to/take.mp3 [ffmpeg]
+Usage: python planning/flight/voice.py path/to/take.mp3 --backing path/to/clean.wav
 FFmpeg decodes once. All cuts land in silence and no speech is time-stretched.
 """
 from pathlib import Path
@@ -10,6 +10,10 @@ import subprocess
 
 import numpy as np
 from scipy.signal import butter, sosfilt
+from scipy.ndimage import uniform_filter1d
+from scipy.io import wavfile
+
+from foley import effects
 
 HERE = Path(__file__).resolve().parent
 RATE = 44100
@@ -61,56 +65,51 @@ def dialogue(take, lines):
         a, b = max(0, where-round(.08*RATE)), min(N, stop+round(.22*RATE))
         env = np.interp(np.arange(a,b), [a, where, stop, b], [1, floor, floor, 1])
         bed[a:b] = np.minimum(bed[a:b], env)
-    return voice, bed
+    return voice, uniform_filter1d(bed,round(.075*RATE))
 
 
-def ambience():
-    rng = np.random.default_rng(31)
+def stereo_mix(voice, bed, track):
     t = np.arange(N)/RATE
-
-    def noise(lo, hi, length=N):
-        filt = butter(2, (lo, hi), btype="bandpass", fs=RATE, output="sos")
-        data = sosfilt(filt, rng.standard_normal(length))
-        return data / max(.0001, np.max(np.abs(data)))
-
-    def burst(at, duration, decay, level, lo, hi):
-        offset = round(at * RATE)
-        dt = np.arange(round(RATE * duration))/RATE
-        envelope = np.exp(-decay*dt)*np.minimum(1,dt*900)
-        mix[offset:offset+len(dt)] += level*noise(lo, hi, len(dt))*envelope
-
-    rain, wind = noise(1300, 8200), noise(37, 253)
-    outdoors = np.interp(t,[0,27.9,28.7,41.4,41.9,46.65,47.2,55,60],[1,1,.08,.08,1,1,.42,.35,0])
-    mix = rain*.052*outdoors + wind*.052
-    for at in (2.4,4.8,6.4,9,11.5,13.7,15,18,20.3,22,24,26.4,28.4,31.4,34.7,37.6,40,41.7,51.7,57.6,59.7):
-        lo,hi = max(0,round((at-1)*RATE)),min(N,round((at+1)*RATE))
-        mix[lo:hi] += np.exp(-abs(t[lo:hi]-at)*6)*(wind[lo:hi]*.20+rain[lo:hi]*.084)
-    for a,b,period in [(6.3,9.1,.37),(31.45,37.52,.286)]:
-        for tick in np.arange(a,b,period):
-            for delay in (0,.069):
-                burst(tick+delay,.2,18,.113,70,810)
-        mix += noise(63,304)*np.clip(np.minimum(t-a,b-t)*2,0,1)*.143
-    for at in (46.56,46.69,46.83):
-        burst(at,.35,17,.218,180,2580)
-    for at in (53.77,54.01,54.14,54.56,55.04,55.14,55.36,55.75,56.14,56.52,56.78,57.52):
-        burst(at,.049,120,.122,620,6100)
-        burst(at+.014,.09,52,.065,160,455)
-    return mix*np.clip(np.minimum(t,DURATION-t)*2,0,1)
+    rate, music = wavfile.read(track)
+    if rate != RATE or music.shape != (N,2) or music.dtype.kind != "f":
+        raise ValueError("Expected a 62.3 s stereo float backing at 44100 Hz")
+    # Limit the loudest impacts without letting radio hiss swell in quiet gaps.
+    music = sosfilt(butter(2,29,btype="highpass",fs=RATE,output="sos"),music,axis=0)
+    power = uniform_filter1d(np.mean(music**2,axis=1),round(.20*RATE))
+    compression = np.minimum(1, (.007 / np.maximum(power,1e-10))**.35)
+    compression = uniform_filter1d(compression,round(.095*RATE))
+    # Leave room for the last whisper and the pause after the streetlights cut.
+    level = np.interp(t,[0,2,6,12,14,16,25,28,30,32,34.9,36,41,43,46,46.8,47.6,49,56.9,58,59.6,61.6,62.30],
+                      [.89,.89,.86,.91,.87,.91,.88,.87,.91,.82,.62,.88,.89,.91,.87,.89,.81,.66,.73,.91,.74,.79,.58])
+    # Tame short radio tail clicks from the old voice channel.
+    for at, width in [(16.04,.09),(20.08,.155),(26.08,.12)]:
+        level *= 1-.68*np.exp(-((t-at)/width)**2)
+    music *= (level * compression * bed**.81)[:,None]
+    foley = effects(RATE,N) * (.22+.78*bed[:,None])
+    # Dry voice stays dead centre. Subtle early wall returns only underground.
+    stereo = voice[:,None] + music + foley
+    room = np.interp(t,[28.52,28.74,31.28,31.53,34.88,35.24,40.54,41.6],[0,1,1,.32,.32,1,1,0])
+    reflected = sosfilt(butter(2,2850,fs=RATE,output="sos"),voice*room)
+    for ch,lag,gain in ((0,.048,.071),(1,.067,.068),(0,.112,.033),(1,.137,.028)):
+        shift = round(lag*RATE)
+        stereo[shift:,ch] += reflected[:-shift]*gain
+    return stereo * np.clip(np.minimum(t,DURATION-t)*5,0,1)[:,None]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("take", type=Path)
     parser.add_argument("ffmpeg", nargs="?", default="ffmpeg")
+    parser.add_argument("--backing", type=Path, required=True)
     args = parser.parse_args()
     lines = json.loads((HERE / "lines.json").read_text(encoding="utf8"))
     voice, bed = dialogue(read_take(args.ffmpeg,args.take), lines)
-    mix = voice + bed*ambience()
+    mix = stereo_mix(voice, bed, args.backing)
     # Small peak limiter with look-ahead, leaving headroom for MP3 reconstruction.
     subprocess.run([args.ffmpeg, "-v", "error", "-f", "f64le", "-ar", str(RATE),
-                    "-ac", "1", "-i", "pipe:0", "-af",
-                    "volume=2.5dB,alimiter=limit=0.79:attack=5:release=65:level=false:latency=true",
-                    "-map_metadata", "-1", "-b:a", "160k", "-y", str(HERE/"radio.mp3")],
+                    "-ac", "2", "-i", "pipe:0", "-af",
+                    "volume=1.1dB,alimiter=limit=0.79:attack=5:release=65:level=false:latency=true",
+                    "-map_metadata", "-1", "-b:a", "224k", "-y", str(HERE/"radio.mp3")],
                    input=mix.astype("<f8").tobytes(), check=True)
     print(f"Mixed {len(lines)} original-speed lines at {RATE} Hz, {DURATION:.1f} s")
 

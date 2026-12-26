@@ -10,14 +10,14 @@ A yellow light moves across Jakarta. Look for it in the rain under the lanterns 
 
 The voice sheet has a continuous reading and 21 individual cues. It copies text to the clipboard. Use the start times to align a new voice with each shot.
 
-**Night Search** is a 62.3-second, real-time WebGL interpretation of the supplied *Jakarta, rebuilt in code* film. The scenes run in the browser. The original footage and soundtrack stay private. The people, light trail, laptop route diagram and instrument readings are fictional. Cuts compress distance and time. The sequence includes fast camera movement and brief glitch effects. [Skip straight to the atlas](https://demonfirx.github.io/seven-wonders-indonesia/#monas).
+**Night Search** is a 62.3-second, real-time WebGL interpretation of the supplied *Jakarta, rebuilt in code* film. The scenes run in the browser. The site includes a new stereo mix using music and ambience separated from the supplied reference. The original film, isolated tracks and dry voice recording stay outside the repository. The people, light trail, laptop route diagram and instrument readings are fictional. Cuts compress distance and time. The sequence includes fast camera movement and brief glitch effects. [Skip straight to the atlas](https://demonfirx.github.io/seven-wonders-indonesia/#monas).
 
 The atlas features Monas, Borobudur, Prambanan, Toraja, Lake Toba, Padar and Kelimutu. These are our seven picks.
 
 ## Explore
 
 - Drag or use the arrow keys to orbit. Pinch, scroll or use + and − to zoom. Escape returns to the aerial view. Reduced motion skips camera flights and holds the train still.
-- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. **Sound off** toggles the Elowen narration and environmental sounds. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
+- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. Choose **Sound off** to hear the full mix. To listen from the first thunderclap, choose **Scenes → Bundaran HI** with sound on. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
 - **Gambir +** in Jakarta includes the flame, railway, platform and carriage. **Views +** offers closer angles at the other six sites. **Share view** copies a camera link.
 - **Map** opens a searchable OpenStreetMap view. Search for Gambir and select its station marker to follow the train. Select a place and tilt into 3D. The six overlays are approximate. The Toraja model illustrates a village arrangement, so its regional map stays separate from the 3D model.
 - **Field notes** opens the CPU-rendered gallery, measurements and original sources. It also works without WebGL.
@@ -28,10 +28,27 @@ The story has its own sets. Four OpenStreetMap extracts supply detailed footprin
 
 - `data/city.py` fetches the extracts with Overpass and regenerates the compressed packet in `planning/flight/blocks.js` from © OpenStreetMap contributors under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Decode its base64 payload and decompress gzip to get the derived JSON. Coordinates are local metres. Regenerating a newer snapshot may change the geometry.
 - `planning/flight/story.js` contains the shot list, camera curves, reflection pass and final grade. `studio.js`, `district.js`, `street.js`, `cast.js` and `transit.js` build the sets. The laptop reuses earlier views from this same render.
-- `instruments.js` draws the overlay. `lines.json` supplies the new yellow-light story, captions and voice sheet. The soundtrack uses the supplied ElevenLabs Elowen recording (take 1) with procedural rain, train sounds and keystrokes. Each phrase retains the recorded pitch and speed. The editor adjusts the spaces between phrases and the mix under whispers.
-- To rebuild the soundtrack with the original take, run `python planning/flight/voice.py path/to/take.mp3` with FFmpeg on your PATH. The underlying voice file stays outside the repository. The site build uses the finished mix already in the checkout.
+- `instruments.js` draws the overlay. `lines.json` supplies the new yellow-light story, captions and voice sheet. The supplied ElevenLabs Elowen take keeps its original pitch and speed. The edit changes the gaps between phrases.
+- `cues.json` shares the timing of sound effects and visual accents. Watch the two rings under the lanterns at 13.44 and 13.64 seconds. The scanner then crosses the SCBD tower and pulses five times down the carriage aisle. The keys at the desk draw the route on screen.
+- `backing.py` blends two instrumental estimates of the original stereo mix. `foley.py` adds stereo rain, passing trains, scanner returns, switching relays and keystrokes. `voice.py` keeps dialogue in the centre, adds short wall reflections underground and lowers the backing under the whispers.
 - Run `node tests/jakarta.cjs` with `ATLAS_URL` set to the site root including the trailing slash to check the script, mobile layout and cinematic transitions.
 - For camera checks, use `?frame=390` for the 13-second mark at 30 fps, or `?at=12.9` to enter the moving scene. These are reference timestamps. Actual display frame rate depends on the browser.
+
+### Rebuild or check the sound
+
+The site already contains the final 62.30 second stereo MP3 at 44.1 kHz and 224 kbps. Only the sound edit requires the supplied recordings. The source mix includes speech, so some separation artifacts may remain.
+
+For the audio edit, use Python with NumPy and SciPy, plus FFmpeg on the path. Export two full-length stereo instrumental estimates at 44.1 kHz from the same film audio, aligned to the first sample. Use the instrumental output of UVR MDX Inst HQ 3 and subtract the Kim Vocal 2 vocal estimate from the source for the second file. Keep recordings and intermediate tracks in the ignored `build/` directory.
+
+```sh
+python planning/flight/backing.py build/reference.mp4 build/inst.wav build/residual.wav build/clean.wav
+python planning/flight/voice.py build/take.mp3 --backing build/clean.wav
+npm run bundle
+python build_site.py
+python tests/sound.py build/take.mp3
+```
+
+With `ATLAS_URL` set to the site root including its trailing slash, run `node tests/sound.cjs` in the same environment as the Jakarta browser tests. It checks the loaded mix, sound toggle, chapter seeks, final line and return to the atlas.
 
 ## Two views of the same places
 
@@ -95,7 +112,7 @@ python -m tests.site            # every link and picture in place?
 
 ## Licences
 
-The code is under the [MIT licence](LICENSE). Data and libraries retain their own licences.
+The [MIT licence](LICENSE) covers the code. Audio recordings, source material, data and libraries retain their own terms.
 
 - [Three.js](docs/flight/THREE-LICENSE.txt) under MIT, [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt) and [OpenFreeMap](https://openfreemap.org/) with [OpenMapTiles](https://openmaptiles.org/).
 - Map shapes and station data from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.

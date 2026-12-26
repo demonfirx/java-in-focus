@@ -11,6 +11,7 @@ const palette=new Map();
 const color=num=>{if(!palette.has(num))palette.set(num,[num>>16&255,num>>8&255,num&255]);return palette.get(num)};
 export const U={};
 for(const name of ['sec','blackout','wire','heat','rain','reflecting','water','dark','clock','phase','land','storm','rush','flash','scan','slew','air','intro','mosaic','noiseAmount'])U[name]={value:0};
+U.echo={value:new T.Vector4(-1,-1,-1,-1)};U.contact={value:0};
 U.phase.value=2;U.res={value:new T.Vector2()};U.mirrorImage={value:null};U.skyTint={value:0};
 const stone=new T.ShaderMaterial({side:T.DoubleSide,uniforms:U,vertexShader:`
 attribute vec4 tint;
@@ -25,6 +26,7 @@ void main(){
  p=world.xyz;n=mat3(modelMatrix)*normal;pigment=tint;
  gl_Position=projectionMatrix*viewMatrix*world;
 }`,fragmentShader:noise+`
+uniform vec4 echo;
 uniform float sec,blackout,reflecting,air,wire,scan,heat,water,dark;
 varying vec4 pigment;varying vec3 n,p;
 float line(float a,float d){float w=fwidth(a)+.00001;return (1.-smoothstep(d,d+w,abs(fract(a+.5)-.5)))*(1.-smoothstep(.22,.8,w));}
@@ -161,6 +163,17 @@ void main(){
    if(edge<0.)discard;
    c+=vec3(1.,.45,.185)*(exp(-edge/56.)+.5*exp(-edge/290.)*(line(P.y/3.4,.024)+.19));
  }
+ // A sweep over the actual glass facade and a travelling strip in the train.
+ if(echo.z>=0. && P.x>49. && P.x<125. && P.z<22.6 && (P.z>16.||(P.x<52.&&P.z>-47.))){
+   float band=abs(P.y-(93.+echo.z*38.));
+   float on=sin(3.14159*echo.z);
+   c+=vec3(.83,.63,.2)*on*(.42*exp(-band*.43)+.38*exp(-band*3.));
+ }
+ if(echo.w>=0.){
+   float depth=cameraPosition.z-P.z;
+   float band=abs(depth-(1.+echo.w*14.));
+   c+=vec3(.22,.165,.06)*exp(-band*2.5)*(1.-echo.w);
+ }
  if(air>0.)c=mix(c,mix(vec3(.22,.151,.157),vec3(.081,.113,.18),blackout),1.-exp(-dist*.00046*air));
  gl_FragColor=vec4(c,1.);
 }`});
@@ -181,7 +194,7 @@ const commuter=new T.ShaderMaterial({
 });
 const ground=new T.ShaderMaterial({uniforms:U,vertexShader:`
 varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:noise+`
-varying vec3 p;uniform sampler2D mirrorImage;uniform vec2 res; uniform float sec,water,blackout,dark;
+varying vec3 p;uniform vec4 echo;uniform sampler2D mirrorImage;uniform vec2 res; uniform float sec,water,blackout,dark;
 void main(){
  vec2 uv=gl_FragCoord.xy/res,xy=p.xz;
  float r=length(cameraPosition-p);
@@ -190,6 +203,20 @@ void main(){
  float d=(noise(xy*vec2(3.,25.)+rainClock*.7)-.5)*.019*water;
  d+=(puddle-.5)*.016;
  vec2 q=uv+vec2(.33,1.)*d;
+ // Two small ripples from the projected coordinate of the reflected dot.
+ float wake=0.;
+ if(echo.x>=0.||echo.y>=0.){
+   vec2 fromLight=xy-vec2(.26,1.5);
+   float dist=length(fromLight);
+   for(int i=0;i<2;i++){
+     float age=echo[i];
+     if(age<0.)continue;
+     float edge=(dist-.07-age*.88);
+     float w=(1.-age)*exp(-abs(edge)*14.);
+     q.y+=w*sin(edge*42.)*.021;
+     wake+=w;
+   }
+ }
  vec3 reflection=texture2D(mirrorImage,q).rgb*.4;
  for(int i=1;i<=3;i++){
    vec2 delta=vec2(0.,float(i)*(.0029+.0016*water));
@@ -219,6 +246,7 @@ void main(){
    color+=vec3(.038,.026,.018)*cos(xy.x*1.73+xy.y*.17);
    color+=.12*(1.-smoothstep(.046,.065,abs(abs(xy.x)-5.89)))*(1.-smoothstep(.71,.73,fract(xy.y*.26)));
  }
+ color+=vec3(.81,.53,.08)*wake;
  color+=reflection*shine*(1.-.42*blackout);
  color+=blackout*vec3(.049,.059,.079)*(.68+puddle);
  if(blackout>.0){
