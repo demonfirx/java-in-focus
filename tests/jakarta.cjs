@@ -30,10 +30,10 @@ const lines=JSON.parse(fs.readFileSync('planning/flight/lines.json','utf8'));
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),lines.at(-1)[2]);
    console.log('PASS copy all and single lines');
    await p.setViewportSize({width:360,height:740});
-   for(const page of ['voice.html','collection.html','monas/','prambanan/','toraja/','padar/','kelimutu/','toba/','borobudur/']){
+   for(const page of ['voice.html','collection.html','monas/','borobudur/']){
      await p.goto(base+page,{waitUntil:'domcontentloaded'});await check(page.replace(/[./]/g,'-'))
    }
-   console.log('PASS mobile brand and type on collection and seven landmark pages');
+   console.log('PASS mobile brand and type on collection and both landmark pages');
    await p.goto(base+'?frame=34',{waitUntil:'domcontentloaded'});
    await p.waitForFunction(()=>document.querySelector('#storyHUD').dataset.frame==='34');
    await check('mobile-open');

@@ -1,3 +1,6 @@
+import ridges from './ridges.json';
+import {grove} from './canopy.js';
+import {optics,shadowRig,grade} from './optics.js';
 import {decode,geometry} from "./packet.js";
 import * as T from "three";
 import {gambir} from "./rail.js";
@@ -8,23 +11,74 @@ export function engine(canvas,emit,limit){
 const V=(...p)=>new T.Vector3(...p);
 let renderer,scene,root,cam,id,site,train,job;
 const cached=new Map();
-const vars={};
+const vars=optics(),shadows=shadowRig(vars,2048);
+const skyline=new T.DataTexture(new Uint8Array(ridges),ridges.length/4,1);
+skyline.wrapS=T.RepeatWrapping;skyline.magFilter=skyline.minFilter=T.LinearFilter;skyline.needsUpdate=true;
+vars.ridge={value:skyline};
+vars.reflected={value:null};vars.screenSize={value:new T.Vector2()};vars.mirrorPass={value:0};
+const mirror=new T.WebGLRenderTarget(1,1,{minFilter:T.LinearMipMapLinearFilter,generateMipmaps:true});
+const mirrorCam=new T.PerspectiveCamera();
+mirrorCam.matrixAutoUpdate=false;mirrorCam.matrixWorldAutoUpdate=false;
+const flip=new T.Matrix4().makeScale(1,1,-1).setPosition(0,0,.32);
+let mirrorKey='',sunSite=null;
 for(const key of ['clock','phase','extent','city','land','heat','base','lift'])vars[key]={value:0};
 vars.center={value:new T.Vector2()};
 const shader=new T.ShaderMaterial({uniforms:vars,vertexShader:vertex,fragmentShader:surface,side:T.DoubleSide});
 const target=new T.WebGLRenderTarget(16,16,{depthBuffer:true,samples:0,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
-target.texture.generateMipmaps=true;
+target.texture.generateMipmaps=true;target.depthTexture=new T.DepthTexture(16,16,T.UnsignedIntType);
 const fx=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1);
-const post=new T.ShaderMaterial({uniforms:{img:{value:target.texture},rain:{value:0},sec:{value:0}},vertexShader:`
+const post=new T.ShaderMaterial({uniforms:{fxOn:vars.fxOn,depthTex:{value:target.depthTexture},range:{value:new T.Vector2()},screenSize:vars.screenSize,
+   rays:{value:new T.Matrix3()},eye:{value:new T.Vector3()},lens:{value:new T.Vector2()},city:vars.city,img:{value:target.texture},rain:{value:0},sec:{value:0}},vertexShader:`
  varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`
- varying vec2 at;uniform sampler2D img;uniform float sec,rain;
+ ${grade}
+ varying vec2 at;uniform sampler2D img,depthTex;
+ uniform float sec,rain,fxOn[12],city;
+ uniform vec2 range,screenSize,lens;
+ uniform mat3 rays;uniform vec3 eye;
+ float depth(vec2 uv){
+   float z=texture2D(depthTex,uv).x;
+   return range.x/(1.-z*(1.-range.x/range.y));
+ }
  float hash(vec2 x){return fract(52.982*fract(dot(x,vec2(.06711056,.00583715))));}
  void main(){
  vec2 s=at-.5;
  vec3 c=texture2D(img,at).rgb;
+ float z=depth(at);
+ if(fxOn[3]>.5 && z<1400.){
+   float ao=0.;
+   float R=clamp(screenSize.y*1.8/z,4.,38.);
+   for(int j=0;j<10;j++){
+     float a=2.39996*float(j);
+     vec2 uv=at+vec2(cos(a),sin(a))*(.24+.076*float(j))*R/screenSize;
+     float gap=(z-depth(uv))/max(z*.025,.18);
+     ao+=smoothstep(.043,.41,gap)*(1.-smoothstep(1.,2.5,gap));
+   }
+   c*=1.-.066*ao;
+ }
+ if(fxOn[9]>.5){
+   vec3 ray=rays*vec3((at*2.-1.)*lens,-1.);
+   float limit=min(z,1600.);
+   float d=0.;
+   for(int i=0;i<6;i++){
+     vec3 pos=eye+ray*(float(i)+.5)*limit/6.;
+     d+=exp(-max(pos.z,0.)*.021)*(.72+.26*sin(.014*pos.x+.024*pos.y-.06*sec));
+   }
+   float extinction=1.-exp(-d*.000085*limit);
+   vec3 fog=mix(vec3(.43,.363,.348),vec3(.156,.135,.185),city);
+   c=mix(c,fog,extinction);
+ }
  vec3 bloom=textureLod(img,at,3.).rgb*.65+textureLod(img,at,5.).rgb*.35;
- c+=max(bloom-.24,vec3(0.))*.43;
+ if(fxOn[10]>.5){
+   c+=max(bloom-.201,vec3(0.))*.396;
+   c+=max(textureLod(img,at,2.).rgb-.426,vec3(0.))*.33;
+   c+=max(textureLod(img,at,6.).rgb-.21,vec3(0.))*.18;
+ }
+ c+=.14*(c-textureLod(img,at,1.).rgb);
+ c=max(c,vec3(0.));
+ c*=mix(.793,.87,city);
+ c=mix(c,filmCurve(c),.63*fxOn[11]);
+ c=mix(c,vec3(dot(c,vec3(.25,.66,.09))),.113);
  if(rain>.01){
    vec2 p=gl_FragCoord.xy;
    p.x+=p.y*.113;
@@ -35,11 +89,17 @@ const post=new T.ShaderMaterial({uniforms:{img:{value:target.texture},rain:{valu
    c+=rain*line*step(.93,hash(cell))*.135;
  }
  c=pow(c,vec3(.95))*(1.09-dot(s,s)*.63);
- c+=.024*(hash(gl_FragCoord.xy)-.5);
+ c+=.006*(hash(gl_FragCoord.xy)-.5);
  gl_FragColor=vec4(c,1.);
  }`});
 fx.add(new T.Mesh(new T.PlaneGeometry(2,2),post));
 function resize({w,h,d}){
+ mirrorKey='';
+ const cap=renderer.capabilities.maxTextureSize;
+ d=Math.min(d,cap/Math.max(w,h));
+ const mw=Math.min(1280,Math.round(w*d*.6));
+ mirror.setSize(mw,Math.max(1,Math.round(mw*h/w)));
+ vars.screenSize.value.set(Math.round(w*d),Math.round(h*d));
  renderer.setPixelRatio(d);renderer.setSize(w,h,false);target.setSize(Math.round(w*d),Math.round(h*d));cam.aspect=w/h;cam.updateProjectionMatrix();
 }
 function init(){
@@ -50,26 +110,6 @@ function init(){
  vertexShader:'varying vec3 dir;void main(){dir=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',fragmentShader:sky}));
  dome.frustumCulled=false;dome.renderOrder=-100;scene.add(dome);
 
-}
-function grove(a,pos){
- const g=new T.IcosahedronGeometry(1,0);
- const c=g.attributes.position;
- for(let i=0;i<c.count;i++){
-   const h=c.getZ(i),x=c.getX(i),y=c.getY(i),k=3.9+.48*Math.sin(8*x-3*y);
-   c.setXYZ(i,x*k,y*k,h*5.2+5.1);
- }
- const n=pos.length/3, colors=new Uint8Array(g.attributes.position.count*4),tr=new Float32Array(n*12);
- for(let i=0;i<colors.length;i+=4)colors.set([28,69,66,8],i);
- for(let j=0;j<n;j++){
-  let s=.62+.66*Math.abs(Math.sin(j*415.7));
-  tr.set([s,0,0,0,s,0,0,0,s,...pos.subarray(j*3,j*3+3)],j*12);
- }
- geometry(a,g,colors,tr,n,null,shader);
- const trunks=new T.CylinderGeometry(.23,.4,4,5,1,true);
- trunks.rotateX(Math.PI/2);trunks.translate(0,0,2);
- const bark=new Uint8Array(trunks.attributes.position.count*4);
- for(let i=0;i<bark.length;i+=4)bark.set([55,32,24,0],i);
- geometry(a,trunks,bark,tr,n,null,shader);
 }
 function streetLights(a,roads){
  const dot=[],kind=[],drift=[];
@@ -125,7 +165,7 @@ function streetLights(a,roads){
 }
 async function model(slug,encoded){
  const {a,meta,offset,data}=await decode(encoded,shader);
- if(meta.trees)grove(a,new Float32Array(data,offset+meta.trees[0],3*meta.trees[1]));
+ if(meta.trees)grove(a,new Float32Array(data,offset+meta.trees[0],3*meta.trees[1]),shader);
  if(meta.roads){
    streetLights(a,meta.roads);
    a.userData.rail=gambir();
@@ -176,14 +216,14 @@ async function load({slug,serial,url,encoded,params}){
    root=obj;scene.add(obj);id=slug;site=params;train=root.userData.rail;
  vars.extent.value=site[4];vars.base.value=site[5];vars.lift.value=site[6];
  vars.center.value.set(site[8][3],site[8][4]);vars.city.value=+(id==='monas');
- vars.land.value=+(['padar','kelimutu','toba'].includes(id));
+ vars.land.value=+(id==='borobudur');
 
    emit({type:'loaded',slug,serial,cache:[...cached.keys()]})
  }catch(e){
    if(!token.signal.aborted)emit({type:'error',serial,message:String(e)})
  }
 }
-function draw({serial,slug,phase,t,lit,heat,rain,railView,view}){
+function draw({serial,slug,phase,t,lit,heat,rain,railView,view,enabled}){
  if(id!==slug){emit({type:'stale',serial});return}
  let orb=view;
  vars.phase.value=phase>=1?2:phase*1.95;
@@ -198,13 +238,39 @@ function draw({serial,slug,phase,t,lit,heat,rain,railView,view}){
      orb=unpack(camera);
    }
  }
+ if(enabled)vars.fxOn.value.set(enabled);
  pose(orb);
  if(railView){cam.near=.055;cam.fov=railView==='inside'?76:(cam.aspect<1?76:58);cam.updateProjectionMatrix()}
+ cam.updateMatrixWorld(true);
+ if(sunSite!==root&&phase>=1){
+   shadows(renderer,scene,[0,0,0],id==='monas'?804:179,[-.44,-.6,.58]);
+   sunSite=root;
+ }
+ if(id==='monas'&&vars.fxOn.value[6]>.5&&phase>=1&&!railView){
+   // Reflect the camera across the park's .16 m pool plane. The same
+   // camera transform can be reused as waves animate on a stationary view.
+   const key=orb.map(x=>x.toFixed(4)).join()+':'+heat.toFixed(2)+':'+enabled;
+   if(key!==mirrorKey){
+     mirrorKey=key;
+     mirrorCam.projectionMatrix.copy(cam.projectionMatrix);
+     mirrorCam.matrixWorld.multiplyMatrices(flip,cam.matrixWorld);
+     mirrorCam.matrixWorldInverse.copy(mirrorCam.matrixWorld).invert();
+     vars.mirrorPass.value=1;vars.reflected.value=null;
+     renderer.setRenderTarget(mirror);renderer.render(scene,mirrorCam);
+     vars.mirrorPass.value=0;
+   }
+   vars.reflected.value=mirror.texture
+ }else {vars.reflected.value=null;mirrorKey=''}
+ const q=post.uniforms;
+ q.range.value.set(cam.near,cam.far);
+ const l=Math.tan(cam.fov*Math.PI/360);
+ q.lens.value.set(l*cam.aspect,l);
+ q.eye.value.copy(cam.position);q.rays.value.setFromMatrix4(cam.matrixWorld);
  renderer.setRenderTarget(target);renderer.render(scene,cam);
  renderer.setRenderTarget(null);renderer.render(fx,flat);
 
  if(renderer.getContext().isContextLost())throw Error('WebGL context lost');
- emit({type:'drawn',serial,slug,railView,orb:railView?orb:null})
+ emit({type:'drawn',size:target.width+' × '+target.height,mask:enabled?.join(''),serial,slug,railView,orb:railView?orb:null})
 }
 init();
 function dispatch(message){

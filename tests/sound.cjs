@@ -19,7 +19,7 @@ const version=require('node:fs').readFileSync('planning/index.html','utf8').matc
   await p.waitForFunction(()=>window.displayTime>.01&&!window.testAudio.paused&&window.testAudio?.readyState>=2&&testAudio.seekable.length&&testAudio.seekable.end(0)>61);
   const src=await p.evaluate(()=>[testAudio.src,testAudio.duration,testAudio.paused]);
   console.log('Sound ready',src[0].startsWith('blob:')?'adaptive':'stream',src[1]);
-  assert.ok(requests.some(url=>/r06\/wide-(1080p60|720p60(-eco)?)\.mp4/.test(url)));assert.ok(Math.abs(src[1]-62.30)<.065);assert.equal(src[2],false);
+  assert.ok(requests.some(url=>/r07\/wide-(1080p60|720p60(-eco)?)\.mp4/.test(url)));assert.ok(Math.abs(src[1]-62.30)<.065);assert.equal(src[2],false);
   assert.equal(await p.locator('#soundGate').count(),0);
   const capture=async seconds=>{
     const sample=await p.evaluate(async secs=>{

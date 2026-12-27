@@ -1,16 +1,24 @@
 """Every link, picture and script the website names must exist. python -m tests.site"""
 import json, pathlib, re
-D = pathlib.Path(__file__).parent.parent/"docs"; bad = []; n = 0; URL = "https://demonfirx.github.io/seven-wonders-indonesia/"
+D = pathlib.Path(__file__).parent.parent/"docs"; bad = []; n = 0; URL = "https://demonfirx.github.io/java-in-focus/"
 for f in D.rglob("*.html"):
     t = f.read_text(encoding="utf8"); refs = re.findall(r'(?:src|href|data-full|content)="([^"]+)"', t)+[u.split()[0] for s in re.findall(r'srcset="([^"]+)"', t) for u in s.split(",")]+re.findall(r"url\(([^)]+)\)", t)
     for s in re.findall(r'<script type="application/json">(.*?)</script>', t): d = json.loads(s); refs += [f"{d['path']}orbit_{i:02}.webp" for i in range(d["orbit"]["n"])]
     if f == D/"index.html":
         refs += ["flight/hls-light-1.7.5.js", "flight/HLS-LICENSE.txt"]
-        for layout in ("wide","tall"):
-            refs += [f"flight/r06/{layout}.webp", f"flight/r06/{layout}.m3u8"]
-            for quality in ("1080p60","720p60","720p60-eco"):
-                refs += [f"flight/r06/{layout}-{quality}.{suffix}" for suffix in ("mp4", "m3u8")]
-
+        folder = D / 'flight/r07'
+        assert {v.parent.name for v in D.glob("*/index.html")} == {"monas", "borobudur"}
+        assert len(list(folder.glob("*.m3u8"))) == 11
+        for manifest in folder.glob("*.m3u8"):
+            body = manifest.read_text(encoding="utf8")
+            refs += ["flight/r07/" + n for n in set(re.findall(r'([\w-]+\.(?:m3u8|mp4|m4s))', body))]
+            if '#EXTINF:' in body:
+                assert body.count('#EXTINF:') == 63 and '#EXT-X-ENDLIST' in body, manifest
+                seconds = sum(float(v) for v in re.findall(r'#EXTINF:([.0-9]+)',body))
+                assert abs(seconds-62.30) < .05, manifest
+                for size, i, source in re.findall(r'#EXT-X-BYTERANGE:(\d+)@(\d+)\s+([\w-]+\.mp4)',body):
+                    assert int(size)+int(i) <= (folder/source).stat().st_size
+        refs += ["flight/r07/" + layout + ".webp" for layout in ("wide","tall")]
         refs += ["flight/models/"+p.parent.name+".js" for p in D.glob("*/index.html")]
     for r in refs:
         r = r.split("?", 1)[0] if "?" in r and not r.startswith(("data:", "https:", "http:")) else r

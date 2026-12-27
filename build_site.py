@@ -3,7 +3,7 @@ import base64, io, json, math, pathlib, re, shutil
 from html import escape as h
 from PIL import Image
 from webpage.content import W, S, REPO
-R = pathlib.Path(__file__).parent; OUT = R/"docs"; OUT.mkdir(exist_ok=True); URL = "https://demonfirx.github.io/seven-wonders-indonesia/"; IDS = list(W); meta = {n: json.loads((R/"data"/"scenes"/f"{n}.json").read_text(encoding="utf8")) for n in IDS+["lineup"]}
+R = pathlib.Path(__file__).parent; OUT = R/"docs"; OUT.mkdir(exist_ok=True); URL = "https://demonfirx.github.io/java-in-focus/"; IDS = list(W); meta = {n: json.loads((R/"data"/"scenes"/f"{n}.json").read_text(encoding="utf8")) for n in IDS}
 BASIS = dict(source="Published size", map="Read from map or height data", model="Our estimate")
 for f in ("odie.css","odie.svg","montserrat.woff2","OFL-Montserrat.txt","style.css", "app.js", "archivo.woff2", "OFL-Archivo.txt"): shutil.copy(R/"webpage"/f, OUT/f)
 def dims(p):
@@ -24,7 +24,7 @@ def page(title, desc, body, root, cls, og, path):
 </head>
 <body class="{cls}">
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar"><a href="{root}collection.html"><span class="odie">ODIE<span>.</span></span><span class="collectionName">Seven Wonders of Indonesia</span></a><nav aria-label="Main"><a href="{root}collection.html#seven">The seven</a><a href="{root}collection.html#scale">Side by side</a><a href="{root}collection.html#how">How it's made</a><a class="keep" href="{root}index.html{('#'+path[:-1]) if path.endswith('/') else ''}">3D Atlas ↗</a></nav></header>
+<header class="bar"><a href="{root}collection.html"><span class="odie">ODIE<span>.</span></span><span class="collectionName">Java in Focus</span></a><nav aria-label="Main"><a href="{root}collection.html#locations">Locations</a><a href="{root}peta.html">Map</a><a href="{root}collection.html#how">How it's made</a><a class="keep" href="{root}index.html{('#'+path[:-1]) if path.endswith('/') else ''}">3D Atlas ↗</a></nav></header>
 <main id="main">{body}</main>
 <footer><div class="wrap"><div><p>Made by Dewa Bagus Odie Ocxivian. Python shapes, a renderer written in C++, and open data.</p><p>Map shapes © <a href="{S['osm'][1]}">OpenStreetMap contributors</a>, ODbL. Heights: <a href="{S['dem'][1]}">AWS Terrain Tiles</a>. Ground colour: <a href="{S['s2'][1]}">Sentinel-2 cloudless</a> by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2016 &amp; 2017. Rays by <a href="https://www.embree.org/">Intel Embree</a>.</p></div><ul><li><a href="{REPO}">Code on GitHub</a></li><li><a href="https://demonfirx.github.io/odies-room/">Odie's Room</a></li></ul></div></footer>
 </body></html>'''
@@ -33,22 +33,17 @@ def project(cam, p, asp):
     f = un(sub(t, e)); r = un(cr(f, [0, 0, 1])); u = cr(r, f); v = sub(p, e); z = dot(v, f)*math.tan(math.radians(fov/2)); return 50+50*dot(v, r)/z/asp, 50-50*dot(v, u)/z
 tri = sum(meta[n]["triangles"] for n in IDS); pieces = sum(meta[n]["objects"] for n in IDS)
 stops = "".join(f'<li><a href="{n}/" style="--accent:{w["accent"]}">{img(f"img/{n}/hero.webp", "", "", "max(100vw,840px)")}<div class="t"><div><h3>{w["name"]}</h3><p>{h(w["line"])}</p></div><div><div class="dim"><b>{w["key"][0]}</b></div><small>{h(w["key"][1])}</small></div></div></a></li>' for n, w in W.items())
-lw, lh = dims("img/lineup/lineup.webp"); cam = meta["lineup"]["cams"]["lineup"]; tag = dict(monas="Monas, 132 m", borobudur="Borobudur, 35 m", prambanan="Prambanan, 47 m", toraja="Tongkonan, 11 m"); marks = "".join("<span style=\"left:{:.2f}%;top:{:.2f}%\">{}</span>".format(*(lambda q: (q[0], q[1]-1.5))(project(cam, p, lw/lh)), tag[k]) for k, p in meta["lineup"]["anchors"].items())
-RAY = [(1, "The sunny parts are there. The shadows are mostly noise."), (4, "Colours settle, but the shadows still sparkle."), (16, "Clear enough to read the carving."), (100, "Every pixel is the average of a hundred paths of light, cleaned up at the end.")]
-pics = "".join(f'<img src="img/rays/{n}.webp" width="1200" height="675" loading="lazy" alt="The carved wall of a Tongkonan drawn with {n} rays per pixel" data-n="{n}" data-say="{h(t)}">' for n, t in RAY)
-home = f'''<section class="hero">{img("img/borobudur/hero.webp", "Borobudur in the morning with two volcanoes behind it", "", sizes="max(100vw,178vh)", lazy=False)}<div class="wrap"><h1>Seven wonders, built from numbers</h1><p class="lead">Trace the curves of a Toraja roof or follow the rim of a volcanic lake. Each view starts with measurements, maps and a little code.</p><a class="go" href="#seven">See all seven</a></div></section>
-<section class="seven" id="seven"><div class="wrap"><h2>Four built by people, three by fire and sea</h2><p class="lead">These seven are our own selection. Choose a place, turn it around and compare the model with published dimensions.</p></div><ul class="stops">{stops}</ul></section>
-<section class="scale" id="scale"><div class="wrap"><h2>Same ground, same scale</h2><p class="lead">How big is big? The four built wonders stand on one square, with visitors 1.6 metres tall at their feet.</p></div><div class="line" tabindex="0" role="group" aria-label="Size comparison, scroll sideways on small screens"><figure>{img("img/lineup/lineup.webp", "Monas, Borobudur, Shiva's temple of Prambanan and a Tongkonan side by side at the same scale", "")}{marks}</figure></div></section>
+home = f'''<section class="hero">{img("img/borobudur/hero.webp", "Borobudur at first light", "", sizes="max(100vw,178vh)", lazy=False)}<div class="wrap"><h1>Java in Focus</h1><p class="lead">From the glow of Jakarta to the stone terraces of Borobudur.</p><a href="#locations" class="go">Explore both places ↓</a></div></section>
+<section class="seven" id="locations"><div class="wrap"><h2>Two landmarks. Two skylines.</h2><p class="lead">Step inside Merdeka Square or trace the rings at Borobudur. Turn each model and check its dimensions against published measurements.</p></div><ul class="stops">{stops}</ul></section>
 <section class="how" id="how"><div class="wrap"><h2>From measurements to light</h2><p class="lead">Python builds each scene. A C++ ray tracer uses the CPU to calculate light and shadow for the gallery images and 360° views.</p>
 <ol class="steps"><li><h3>Measure</h3><p>We collect published sizes, mapped floor plans and real ground heights, then write down what is known and what is a guess.</p></li><li><h3>Build</h3><p>Python turns the numbers into walls, stupas, roofs, hills, trees and people. Even a Buddha is a formula.</p></li><li><h3>Light</h3><p>Our own C++ program sends rays from the camera and lets them bounce off stone, leaves and water until they find the sun or the sky.</p></li></ol>
-<div class="rays"><div class="pics">{pics}</div><div><label for="r"><output class="big" for="r">100</output>rays per pixel</label><input id="r" type="range" min="0" max="3" step="1" value="3"><p class="say"></p></div></div>
-<dl class="nums"><div><dt>triangles in the seven scenes</dt><dd class="big">{tri/1e9:.1f} billion</dd></div><div><dt>stones, trees, people and other pieces</dt><dd class="big">{pieces:,}</dd></div><div><dt>tiles of light computed for each large picture</dt><dd class="big">3.2 million</dd></div><div><dt>graphics cards used for gallery renders</dt><dd class="big">0</dd></div></dl>
+<dl class="nums"><div><dt>triangles in the two scenes</dt><dd class="big">{tri/1e9:.1f} billion</dd></div><div><dt>stones, trees, people and other pieces</dt><dd class="big">{pieces:,}</dd></div><div><dt>tiles of light computed for each large picture</dt><dd class="big">3.2 million</dd></div><div><dt>graphics cards used for gallery renders</dt><dd class="big">0</dd></div></dl>
 <h3>Inside the <a href="index.html">3D atlas</a></h3>
 <p>The live view uses simplified models and WebGL on your device. Camera readings use local model coordinates. The sky, weather, trains, passengers, city lights and distant buildings are simulated. The opening story uses OpenStreetMap streets and footprints with imagined interiors and a fictional search. Its trip through the <a href="https://landingpage-dev.jakartamrt.co.id/id/info-terkini/stasiun-glodok-dan-kota-telah-terhubung">Phase 2A corridor</a> is a cinematic reconstruction. The separate Gambir views use mapped tracks and platforms. Read <a href="https://www.kai.id/en/heritage/stasiun/dari-halte-koningsplein-ke-stasiun-gambir">KAI’s history of Gambir</a>.</p>
-<p>The <a href="peta.html">map</a> uses <a href="https://maplibre.org/">MapLibre</a>, <a href="https://openfreemap.org/">OpenFreeMap</a> and <a href="https://openmaptiles.org/">OpenMapTiles</a> with © <a href="{S['osm'][1]}">OpenStreetMap contributors</a>. Our <a href="flight/THREE-LICENSE.txt">Three.js</a> overlays illustrate six locations. Toraja opens a regional map because the house arrangement is a composite.</p></div></section>'''.replace("tiles of light computed for each large picture", "pixels in each large picture")
-(OUT/"collection.html").write_text(page("Seven Wonders of Indonesia, built from numbers", "Monas, Borobudur, Prambanan, Tongkonan, Lake Toba, Padar and Kelimutu rebuilt from real sizes and open data, and lit by a home-made ray tracer.", home, "", "home", "img/og.jpg", "collection.html"), encoding="utf8")
+<p>The <a href="peta.html">map</a> uses <a href="https://maplibre.org/">MapLibre</a>, <a href="https://openfreemap.org/">OpenFreeMap</a> and <a href="https://openmaptiles.org/">OpenMapTiles</a> with © <a href="{S['osm'][1]}">OpenStreetMap contributors</a>. Our <a href="flight/THREE-LICENSE.txt">Three.js</a> overlays show the two landmarks. In the live 3D view, Light Lab lets you isolate twelve rendering effects. Foliage transmission, caustics and fog are artistic approximations.</p></div></section>'''.replace("tiles of light computed for each large picture", "pixels in each large picture")
+(OUT/"collection.html").write_text(page("Java in Focus | Jakarta and Borobudur", "Two places in Java, measured in metres and rebuilt in code.", home, "", "home", "img/og.jpg", "collection.html"), encoding="utf8")
 for i, (n, w) in enumerate(W.items()):
-    m = meta[n]; nx = IDS[(i+1) % 7]; p = f"img/{n}/"; data = dict(path="../"+p, orbit=m["orbit"], labels=m["labels"]); rows = "".join(f'<tr><th scope="row">{h(a)}</th><td data-l="In real life">{h(b)}</td><td data-l="In our model">{h(c)}</td><td data-l="Based on"><span class="b {k}">{BASIS[k]}</span></td></tr>' for a, b, c, k in w["facts"])
+    m = meta[n]; nx = IDS[(i+1) % len(IDS)]; p = f"img/{n}/"; data = dict(path="../"+p, orbit=m["orbit"], labels=m["labels"]); rows = "".join(f'<tr><th scope="row">{h(a)}</th><td data-l="In real life">{h(b)}</td><td data-l="In our model">{h(c)}</td><td data-l="Based on"><span class="b {k}">{BASIS[k]}</span></td></tr>' for a, b, c, k in w["facts"])
     shots = "".join(f'<button type="button" data-full="../{p}{c}.webp">{img(p+c+".webp", t+", "+w["name"], "../", big=False)}<span>{h(t)}</span></button>' for c, t in w["shots"]); src = "".join(f'<li><a href="{S[s][1]}">{h(S[s][0])}</a></li>' for s in w["src"])
     body = f'''<section class="hero">{img(p+"hero.webp", w["full"]+", "+w["place"], "../", sizes="max(100vw,178vh)", lazy=False)}<div class="wrap"><h1>{w["name"]}</h1><p class="lead">{h(w["line"])}</p></div></section>
 <section class="wrap intro"><p class="lead">{h(w["intro"])}</p><div class="key"><div class="dim"><b>{w["key"][0]}</b></div><p>{h(w["key"][1])}</p><p>{w["place"]}</p></div></section>
@@ -56,12 +51,12 @@ for i, (n, w) in enumerate(W.items()):
 <section class="wrap sizes"><h2>True to size</h2><div class="tbl" tabindex="0" role="group" aria-label="Table of sizes"><table><thead><tr><th scope="col">What</th><th scope="col">In real life</th><th scope="col">In our model</th><th scope="col">Based on</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 <section class="wrap look"><h2>Look closer</h2><div class="shots">{shots}</div></section>
 <section class="know"><div class="wrap"><div><h2>Good to know</h2><ul class="f">{"".join(f"<li>{h(t)}</li>" for t in w["story"])}</ul></div><div><h3>What we had to guess</h3><p>{h(w["honest"])}</p><h3>Sources</h3><ul class="src">{src}</ul></div></div></section>
-<a class="next" href="../{nx}/">{img(f"img/{nx}/hero.webp", "", "../")}<div><p class="wrap">Next wonder<b class="big">{W[nx]["name"]}</b></p></div></a>
+<a class="next" href="../{nx}/">{img(f"img/{nx}/hero.webp", "", "../")}<div><p class="wrap">Next location<b class="big">{W[nx]["name"]}</b></p></div></a>
 <dialog aria-label="Large picture"><figure><img alt=""><figcaption><span class="cap"></span><span><button class="prev" type="button" aria-label="Previous picture">←</button> <button class="nxt" type="button" aria-label="Next picture">→</button> <button class="close" type="button">Close</button></span></figcaption></figure></dialog>'''
-    (OUT/n).mkdir(exist_ok=True); (OUT/n/"index.html").write_text(page(f'{w["name"]}, true to size | Seven Wonders of Indonesia', w["line"]+" "+w["intro"].split(". ")[0]+".", body, "../", "page", p+"hero-s.webp", n+"/").replace('class="page"', f'class="page" style="--accent:{w["accent"]}"'), encoding="utf8")
+    (OUT/n).mkdir(exist_ok=True); (OUT/n/"index.html").write_text(page(f'{w["name"]}, true to size | Java in Focus', w["line"]+" "+w["intro"].split(". ")[0]+".", body, "../", "page", p+"hero-s.webp", n+"/").replace('class="page"', f'class="page" style="--accent:{w["accent"]}"'), encoding="utf8")
 im = Image.open(OUT/"img/borobudur/hero.webp").convert("RGB"); k = im.width*630//1200; im.crop((0, (im.height-k)//2, im.width, (im.height+k)//2)).resize((1200, 630), Image.LANCZOS).save(OUT/"img/og.jpg", quality=86)
 (OUT/".nojekyll").write_text(""); (OUT/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+"".join(f"<url><loc>{URL}{n}</loc></url>" for n in ["","collection.html","peta.html"]+[i+"/" for i in IDS])+"</urlset>"); (OUT/"robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {URL}sitemap.xml\n")
-(OUT/"404.html").write_text(page("This page is off the map", "Page not found.", f'<section class="hero">{img("img/toba/hero.webp", "", URL, sizes="max(100vw,178vh)", lazy=False)}<div class="wrap"><h1>Off the map</h1><p class="lead">This page does not exist.</p><a class="go" href="{URL}">Back to the seven</a></div></section>', URL, "home", "img/og.jpg", "404.html"), encoding="utf8")
+(OUT/"404.html").write_text(page("This page is off the map", "Page not found.", f'<section class="hero">{img("img/monas/hero.webp", "", URL, sizes="max(100vw,178vh)", lazy=False)}<div class="wrap"><h1>Off the map</h1><p class="lead">This page does not exist.</p><a class="go" href="{URL}">Back to Java in Focus</a></div></section>', URL, "home", "img/og.jpg", "404.html"), encoding="utf8")
 
 # Publish the same atlas used by the local planning preview. All page
 # paths remain relative so a project Pages URL and local previews both work.
@@ -76,18 +71,19 @@ for file in ("index.html", "peta.html", "peta.css", "peta.js", "places.js",
     content = source.read_text(encoding="utf-8-sig")
     content = content.replace("../../docs/", "../").replace("../docs/", "./")
     if file == "flight/player.js":
-        streams = OUT / "flight" / "r06"
+        streams = OUT / "flight" / "r07"
         boot = {}
-        for layout in ("wide", "tall"):
+        for layout in ("wide", "tall", "cinema"):
             top = streams / (layout + ".m3u8")
             boot[top.name] = top.read_text(encoding="ascii")
             for name in re.findall(r"^([\w-]+\.m3u8)$", boot[top.name], re.M):
                 text = boot[name] = (streams / name).read_text(encoding="ascii")
                 init = re.search(r'#EXT-X-MAP:URI="([\w-]+\.mp4)",BYTERANGE="(\d+)@0"', text)
-                with (streams / init[1]).open("rb") as mp4:
-                    boot[init[1]] = base64.b64encode(mp4.read(int(init[2]))).decode("ascii")
-        if len(boot) != 14:
-            raise ValueError("Expected two master manifests with three renditions each")
+                if init:
+                    with (streams / init[1]).open("rb") as mp4:
+                        boot[init[1]] = base64.b64encode(mp4.read(int(init[2]))).decode("ascii")
+        if len(boot) != 17:
+            raise ValueError("Expected three playlists, eight video tracks and six byte-range headers")
         content = content.replace("/*VOD*/{}", json.dumps(boot, separators=(",", ":")))
     if file == "flight/explore.js":
         # Small in-bundle stand-ins keep every switch independent of the network.

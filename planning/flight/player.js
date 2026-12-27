@@ -7,7 +7,7 @@
  // Only use the explicit data saver preference. Network Information API estimates
  // were pinning fast desktops to the lowest rendition for the entire film.
  const saveData=!!navigator.connection?.saveData;
- const quality=$('#quality'),mediaPath=new URL('../docs/flight/r06/',document.baseURI);
+ const quality=$('#quality'),mediaPath=new URL('../docs/flight/r07/',document.baseURI);
  const hlsURL=new URL('../docs/flight/hls-light-1.7.5.js',document.baseURI);
  let stream,library,session=0,position=0,fallback=false,sourceReady=false;
  // build_site embeds the small VOD playlists and decoder headers in this
@@ -35,14 +35,20 @@
      }
    }
  }
- const options=['auto','1080','720','eco'];
+ const options=['auto','1080','720','eco','2160','4320'];
  if(options.includes(query.get('quality')))quality.value=query.get('quality');
  function rendition(){
-   return {auto:-1,eco:0,'720':1,'1080':2}[quality.value]
+   return cinema?0:{auto:-1,eco:0,'720':1,'1080':2,'2160':3}[quality.value]
+ }
+ let cinema=false;
+ function supported(value){
+   if(aspect!=='wide'||!window.MediaSource)return false;
+   const codec=value==='4320'?'hvc1.1.6.L180.B0':'avc1.640034';
+   return MediaSource.isTypeSupported('video/mp4; codecs="'+codec+'"')
  }
  const atlas=document.currentScript.src.replace('player.js','explore.js');
  const slug=()=>location.hash.slice(1).split('?')[0];
- const destinations=['monas','borobudur','prambanan','toraja','toba','padar','kelimutu'];
+ const destinations=['monas','borobudur'];
  let active=false,loaded=false,manual=false,level=1,timer,tip,context,gain,version=0,aspect='';
  function inject(url){
    const script=document.createElement('script');script.src=url;
@@ -76,7 +82,7 @@
    panel.hidden=menu.hidden=true;collapse();
    document.body.classList.remove('screening','native');
    const url=new URL(location.href);url.searchParams.delete('at');
-   if(!url.hash||url.hash==='#jakarta')url.hash='monas';
+   if(url.hash==='#jakarta')url.hash='';
    history.replaceState(null,'',url);
    resetSource();
    if(!loaded)openAtlas();else window.atlasResume?.();
@@ -143,11 +149,20 @@
    const token=session;
    position=at;fallback=false;
    aspect=innerWidth<innerHeight?'tall':'wide';
+   for(const mode of ['2160','4320']){
+     const available=supported(mode);
+     quality.querySelector('[value="'+mode+'"]').hidden=!available;
+     if(quality.value===mode&&!available)quality.value='auto'
+   }
+   cinema=quality.value==='4320';
    const path=mediaPath.href+aspect;
    video.dataset.layout=aspect;
    video.poster=path+'.webp';
    const current=()=>active&&token===session;
    const direct=(nativeHls=false)=>{
+     if(cinema&&current()){
+       quality.value='auto';source(video.currentTime||position);return
+     }
      if(!current())return;
      fallback=!nativeHls;
      const time=video.currentTime||position;
@@ -156,7 +171,7 @@
      const variant=['720p60-eco','720p60','1080p60'][rendition()]||(saveData?'720p60-eco':'1080p60');
      video.src=path+(nativeHls?'.m3u8':'-'+variant+'.mp4');
      if(time>0)video.currentTime=time;
-     sourceReady=true;
+     sourceReady=true;play();
      // Some devices only load video metadata following a play request.
      setTimeout(()=>{if(current()&&video.readyState<2)play()},650)
    };
@@ -179,7 +194,7 @@
        // A simple local dev server may ignore byte ranges. Hand that response
        // to the native player instead of requesting the whole file per second.
        xhrSetup(xhr,url){
-         if(!url.endsWith('.mp4'))return;
+         if(!url.endsWith('.mp4')||url.endsWith('-init.mp4'))return;
          xhr.addEventListener('readystatechange',()=>{
            if(xhr.readyState===2&&xhr.status===200&&current()&&stream===h){
              queueMicrotask(()=>{if(current()&&stream===h)direct()})
@@ -195,6 +210,8 @@
      h.on(Hls.Events.MANIFEST_PARSED,()=>{
        if(!current())return;
        quality.parentElement.hidden=false;
+       // Set the cap after MEDIA_ATTACHING has cleared the previous levels.
+       if(!cinema&&aspect==='wide'&&innerWidth*devicePixelRatio<2450)h.autoLevelCapping=2;
        if(rendition()>=0)h.loadLevel=rendition()
      });
      h.on(Hls.Events.LEVEL_SWITCHED,(_,e)=>{
@@ -202,24 +219,32 @@
        const chosen=h.levels[e.level];
        video.dataset.fps=String(chosen.frameRate);
        const resolution=Math.min(chosen.width,chosen.height);
-       quality.options[0].textContent='Auto · '+resolution+'p · '+chosen.frameRate+' fps'
+       quality.options[0].textContent=quality.value==='auto'?'Auto · '+resolution+'p · '+chosen.frameRate+' fps':'Auto'
      });
      h.on(Hls.Events.ERROR,(_,error)=>{
        if(current()&&stream===h&&error.fatal)direct()
      });
-     h.attachMedia(video);h.loadSource(path+'.m3u8')
+     h.attachMedia(video);h.loadSource((cinema?mediaPath.href+'cinema':path)+'.m3u8');
+     sourceReady=true;play()
    })
  }
  quality.onchange=()=>{
    // Apply a manual change at the next independently decodable GOP.
-   if(stream)stream.nextLevel=rendition();
+   if(cinema!==(quality.value==='4320')){
+     source(video.currentTime||position);return
+   }
+   if(stream){
+     if(quality.value!=='auto')quality.options[0].textContent='Auto';
+     stream.nextLevel=rendition()
+   }
  };
  function start(at=0){
    if(active)return;
+   $('#lab').hidden=true;document.body.classList.remove('labOpen');$('#labOpen').setAttribute('aria-expanded','false');
    active=true;
    document.body.classList.add('screening','native');
    $('#shots').hidden=true;$('#menu').setAttribute('aria-expanded','false');
-   menu.hidden=panel.hidden=video.hidden=false;
+   menu.hidden=panel.hidden=video.hidden=false;video.autoplay=true;
    menu.classList.add('quiet');video.muted=manual;reflect();
    source(at)
  }
@@ -284,7 +309,7 @@
    wake()
  },true);
  window.addEventListener('hashchange',()=>{if(!loaded&&active&&slug()!=='jakarta')leave()});
- if((!location.hash&&!reduced.matches)||slug()==='jakarta'||query.has('at')){
+ if(!location.hash||slug()==='jakarta'||query.has('at')){
    start(Math.min(62.26,Math.max(0,Number(query.get('at'))||0)))
  }else openAtlas()
 })();

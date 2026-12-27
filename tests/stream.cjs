@@ -42,7 +42,7 @@ const url=process.env.ATLAS_URL||'http://127.0.0.1:5783/';
         v.requestVideoFrameCallback(frame)
       })
     });
-    await p.goto(url+'?v=hd60',{waitUntil:'domcontentloaded'});
+    await p.goto(url+'?v=focus-07',{waitUntil:'domcontentloaded'});
     await p.waitForFunction(t=>document.querySelector('#night').currentTime>t,duration,{timeout:duration*1500+35000});
     const result=await p.evaluate(()=>{
       const v=document.querySelector('#night'),q=v.getVideoPlaybackQuality();

@@ -1,3 +1,4 @@
+import {shadowRig,grade} from './optics.js';
 import {keyDrop} from './tailor.js';
 import {southbound,pursuit} from './chase.js';
 // Jakarta night sequence. Shots are keyed to the 30 fps reference.
@@ -112,6 +113,7 @@ varying vec2 tex;
 float h(vec2 v){return fract(sin(dot(v,vec2(35.279,25.123)))*36251.72);}
 float cloud(vec2 v){vec2 a=floor(v),f=smoothstep(0.,1.,fract(v));return mix(mix(h(a),h(a+vec2(1,0)),f.x),mix(h(a+vec2(0,1)),h(a+1.),f.x),f.y);}
 ${weather}
+${grade}
 void main(){
  vec2 d=tex-.5;
  float r=length(d);
@@ -141,11 +143,11 @@ void main(){
    float ao=0.;
    for(int i=0;i<6;i++){
      float angle=float(i)*1.04719755+.33;
-     vec2 offset=vec2(cos(angle),sin(angle))*clamp(34./focusZ,2.5,13.)/res;
+     vec2 offset=vec2(cos(angle),sin(angle))*clamp(34./focusZ,2.5,13.)*(res.y/1080.)/res;
      float gap=focusZ-depthAt(tex+offset);
      ao+=smoothstep(.003,.065,gap)*(1.-smoothstep(.093,.35,gap));
    }
-   c*=1.-.047*ao;
+   c*=1.-.067*ao;
  }
  // Height-dependent atmospheric extinction sampled along exterior sightlines.
  if(rain>.5&&intro<.2){
@@ -156,7 +158,7 @@ void main(){
      vec3 pos=eye+ray*(float(j)+.5)*limit*.25;
      density+=exp(-max(pos.y,0.)*.023)*(.27+.34*cloud(pos.xz*.026+sec*.018));
    }
-   c=mix(c,vec3(.18,.198,.249),1.-exp(-density*limit*.00094));
+   c=mix(c,vec3(.18,.198,.249),1.-exp(-density*limit*.00113));
  }
  if(rush>.01){
    for(int i=1;i<12;i++){
@@ -172,8 +174,8 @@ void main(){
  c+=max(vec3(0.),m-.185)*.41;
  vec3 haze=textureLod(img,tex,6.).rgb;
  c+=.23*max(vec3(0.),haze-.15);
- c=mix(c,textureLod(img,tex,1.).rgb,.071);
- c=mix(vec3(dot(c,vec3(.27,.55,.18))),c,.884);
+ c+=.115*(c-textureLod(img,tex,1.).rgb);
+ c=mix(vec3(dot(c,vec3(.27,.55,.18))),c,.976);
  c+=max(vec3(0.),textureLod(img,tex,2.).rgb-.39)*.39;
  if(scan>0.||sweep>0.||wire>0.||heat>0.)c=survey(c,coord);
  if(intro>0.)c=mix(c,storm(tex),intro);
@@ -220,13 +222,14 @@ void main(){
  // ACES fitted curve, with the authored display-space palette linearized first.
  vec3 lin=pow(max(c,vec3(0.)),vec3(2.2))*.94;
  vec3 filmic=clamp(lin*(2.51*lin+.03)/(lin*(2.43*lin+.59)+.14),0.,1.);
- c=mix(max(c,vec3(0.)),pow(filmic,vec3(1./2.2)),.51);
+ c=mix(max(c,vec3(0.)),filmCurve(c),.78);
  c=pow(c,vec3(.939));
  c*=1.056-.75*r*r;
  c+=.007*(h(gl_FragCoord.xy+vec2(sec,0.))-.5);
  gl_FragColor=vec4(c,1.);
 }`;
 export function createFilm(renderer,enter,exit){
+ const shadows=shadowRig(U,2048);
  const frameOut=new T.WebGLRenderTarget(1,1,{minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
  frameOut.texture.generateMipmaps=true;
  frameOut.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
@@ -328,6 +331,14 @@ export function createFilm(renderer,enter,exit){
      camera.lookAt(-.149,.882,-.137);
    }
    if(t>=51.46&&t<57.84)set.display?.(monitor,t);
+   U.sunParams.value.x=0;
+   if([2,5,6,10].includes(k)){
+     const [center,span]=k===2?[[0,1,0],22]:k===5?[[3,1,-11],18]:k===6?[[0,1,1],8]:
+       t<51.46?[[0,1,8],81]:[[0,.94,0],3.8];
+     if(set.floor)set.floor.visible=false;
+     shadows(renderer,scene,center,span,[.46,.74,.34]);
+     if(set.floor)set.floor.visible=true
+   }
    if(set.floor){
      set.floor.visible=false;set.world.scale.y=-1;U.reflecting.value=1;
      renderer.setRenderTarget(mirror);renderer.render(scene,camera);

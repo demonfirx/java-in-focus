@@ -18,6 +18,7 @@ ways = {"monas":("monas",[1159084257]), "borobudur":("boro",[122741626]),
         "kelimutu":("keli",[43450662,43450676,43450677])}
 places = []
 for key, (name, point, category, aliases, metric, label, note, bounds) in points.items():
+    if key not in content: continue
     assert bounds[0] < point[0] < bounds[2] and bounds[1] < point[1] < bounds[3]
     shapes = []
     if key in ways:

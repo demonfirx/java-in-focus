@@ -1,7 +1,7 @@
 """Render every picture of the site. python render.py [stills|orbit|rays] [scene ...]  Finished pictures are skipped, so it can be stopped and continued."""
 import json, pathlib, subprocess, sys
 from PIL import Image
-ROOT = pathlib.Path(__file__).parent; B = ROOT/"build"; OUT = ROOT/"docs"/"img"; NAMES = "monas borobudur prambanan toraja toba padar kelimutu lineup".split()
+ROOT = pathlib.Path(__file__).parent; B = ROOT/"build"; OUT = ROOT/"docs"/"img"; NAMES = "monas borobudur".split()
 what = sys.argv[1] if len(sys.argv) > 1 else "stills"; names = sys.argv[2:] or NAMES
 if what == "rays":  # one view with more and more rays; only the last one is cleaned up
     d = OUT/"rays"; d.mkdir(parents=True, exist_ok=True); raw = B/"raw"/"rays"; raw.mkdir(parents=True, exist_ok=True); names = []

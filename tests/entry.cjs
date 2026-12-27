@@ -19,7 +19,7 @@ assert.ok(base?.endsWith('/'),'Set ATLAS_URL to the site root');
       };
       Object.defineProperty(window,'testAudio',{get:()=>document.querySelector('#night')});
     });
-    await p.goto(base+'?at=0&mix=night-06&v=hd60',{waitUntil:'domcontentloaded'});
+    await p.goto(base+'?at=0&mix=focus-07&v=focus-07',{waitUntil:'domcontentloaded'});
     await p.waitForFunction(()=>testAudio.currentTime>.34&&testAudio.readyState>=2);
     assert.equal(await p.locator('#soundGate').count(),0);
     assert.equal(await p.evaluate(()=>testAudio.muted&&!testAudio.paused),true);

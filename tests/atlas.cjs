@@ -40,7 +40,7 @@ async function run() {
           const r=el.getBoundingClientRect();
           return r.left>=-1 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1;
         })));
-    await p.goto(base,{waitUntil:'domcontentloaded'});
+    await p.goto(base+'#monas',{waitUntil:'domcontentloaded'});
     await here('monas');
     await p.waitForSelector('#aerial[aria-pressed=true]');
     const old = await p.locator('#compass').innerText();
@@ -65,7 +65,7 @@ async function run() {
     await p.click('#inspect');await p.locator('#shots button').nth(1).click();
     assert.equal(await p.locator('#thermal').getAttribute('aria-pressed'),'false');
     console.log('PASS railway angles, height, keyboard and shareable camera');
-    for(const id of ['borobudur','prambanan','toraja','toba','padar','kelimutu','monas']){
+    for(const id of ['borobudur','monas']){
       await p.click('[data-site='+id+']');
       await here(id);
       assert.ok((await p.locator('#details').getAttribute('href')).includes(id+'/index.html'));
@@ -77,7 +77,7 @@ async function run() {
       assert.equal(await p.evaluate(()=>document.body.classList.contains('fallback')),false);
       await p.click('#aerial');
     }
-    console.log('PASS all seven model packets and field notes');
+    console.log('PASS both model packets and field notes');
     for(const [width,height] of [[1280,720],[820,1024],[390,844],[360,740],[320,640]]){
       await p.setViewportSize({width,height});
       assert.ok(await noOverflow(),'Controls exceed '+width+'px');
@@ -98,29 +98,26 @@ async function run() {
     await p.click('#atlas');
     await f.locator('#back').click();
     await f.locator('#q').fill('candi');
-    assert.equal(await f.locator('.row').count(),2);
-    await f.locator('[data-id=prambanan]').click();
+    assert.equal(await f.locator('.row').count(),1);
+    await f.locator('[data-id=borobudur]').click();
     await f.locator('#showModel').click();
     await f.locator('body.onModel').waitFor({state:'attached'});
     await f.locator('#info .guide').first().click();
-    await here('prambanan');
+    await here('borobudur');
     await p.setViewportSize({width:390,height:844});
     await p.click('#atlas');
     await f.locator('#back').click();
-    await f.locator('#q').fill('padar');await f.locator('#q').press('Enter');
+    await f.locator('#q').fill('monas');await f.locator('#q').press('Enter');
     await f.locator('#info .guide').first().click();
-    await here('padar');
+    await here('monas');
     assert.equal(await p.locator('#locator').isVisible(),false);
-    await p.click('#menu');await p.click('[data-site=toraja]');await here('toraja');
-    await p.goto(base+'toraja/');
+    await p.click('#menu');await p.click('[data-site=borobudur]');await here('borobudur');
+    await p.goto(base+'borobudur/');
     await p.locator('.bar .keep').click();
-    await here('toraja');
-    await p.goto(base+'#scale');
-    await p.waitForURL('**/collection.html#scale');
-    assert.ok(await p.locator('#scale').isVisible());
-    console.log('PASS tilted map, search, return, narrow viewports and old gallery links');
-    // Enter the cinematic loop explicitly, keeping the atlas accessible
-    // by default for visitors with reduced motion.
+    await here('borobudur');
+    await p.goto(base+'collection.html#locations');
+    assert.ok(await p.locator('#locations').isVisible());
+    console.log('PASS tilted map, search, return, narrow viewports and gallery');
     await p.setViewportSize({width:1280,height:720});
     await p.goto(base+'?frame=390',{waitUntil:'domcontentloaded'});
     await p.waitForFunction(()=>document.querySelector('#storyHUD').dataset.frame==='390');

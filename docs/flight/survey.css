@@ -209,3 +209,79 @@ body:not(.screening) #world{animation:arrive .46s ease-out}
 #quality{color-scheme:dark;background:#202024;border:1px solid #fff3;color:var(--hot);
   font:inherit;padding:7px 8px;border-radius:5px;max-width:70%;cursor:pointer}
 #quality:focus-visible{outline:2px solid var(--hot)}
+
+/* Java in Focus — compare the twelve passes on the live scene. */
+#labOpen{border-color:#fdc70066;color:var(--hot)}
+#lab{position:absolute;right:var(--edge);top:50%;transform:translateY(-50%);width:min(324px,94vw);z-index:12;box-sizing:border-box;padding:18px;background:linear-gradient(145deg,#161823f5,#090a12e8);border:1px solid #ffffff29;border-radius:18px;box-shadow:0 10px 40px #0006;backdrop-filter:blur(18px);max-height:93dvh;overflow:auto;overscroll-behavior:contain;font:500 12px/1.45 Montserrat,Arial,sans-serif}
+.labOpen .aside,.labOpen #tele,.screening #lab{display:none}
+#lab p{font-size:11px;color:#c4c5cc;margin:6px 0 12px}
+#lab p b,#labCount,.labTitle button:hover{color:var(--hot)}
+#lab button,#lab select{padding:0;margin:0;font:inherit;background:transparent;border:none;border-radius:5px;min-width:0;min-height:0}
+.labTitle,.tools,#fxRows>div{display:flex;align-items:center;justify-content:space-between}
+.labTitle b{font-weight:900;font-size:18px;letter-spacing:-.035em}
+#labCount{margin:0 auto 0 10px;font:600 11px monospace}
+#lab .labTitle button{font-size:24px;line-height:26px;width:30px}
+#fxRows>div{border-top:1px solid #ffffff14}
+#lab [data-effect]{flex:1;display:flex;align-items:center;gap:8px;min-height:32px;text-align:left;text-transform:none;letter-spacing:normal;color:#afb0ba}
+#lab [aria-pressed=true]{color:white}
+#lab [data-effect] small{font:11px monospace;color:#aaa}
+#lab i{margin-left:auto;width:22px;height:13px;border-radius:8px;background:#464754;padding:2px;box-sizing:border-box}
+#lab i:after{content:"";display:block;width:9px;height:9px;border-radius:50%;background:white}
+#lab [aria-pressed=true] i{background:var(--hot)}
+#lab [aria-pressed=true] i:after{margin-left:auto;background:#191710}
+#lab #fxRows button+button{width:32px;font:18px/32px Arial;color:#c4c5cc}
+#lab button:hover,#lab #fxRows button+button:hover{background:#ffffff0b;color:var(--hot)}
+#lab #labHint{min-height:32px;margin:8px 0;color:#e3e3e8}
+#lab .tools{border-top:1px solid #ffffff24;padding-top:12px}
+#lab #restore{padding:6px 8px;color:var(--hot);font-weight:700}
+#lab select{color:white;background:#24252e;padding:6px 4px}
+#actualSize{font:11px monospace}
+#world,#night{outline:none}
+@media(max-width:820px),(max-height:590px){
+ #lab{top:auto;right:3vw;bottom:2dvh;max-height:46dvh;transform:none;padding:14px;width:min(342px,94vw)}
+ #lab .labTitle{position:sticky;top:-14px;background:#13151e;z-index:1;padding:6px}
+ .labOpen #readout,.labOpen nav,.labOpen footer{display:none}
+ #lab [data-effect]{min-height:39px}
+}
+
+/* Keep the centre of the image clear, including at laptop sizes. */
+.labOpen #readout,.labOpen footer{display:none}
+body:not(.screening) #glass{background:linear-gradient(#04061280,transparent 19%,transparent 73%,#06071091);box-shadow:inset 0 0 14vmin #03030c54}
+#signal{background:none;clip-path:none;border:0;min-height:0;justify-content:center;padding:1px}
+#signal .live,#signal .bars,#caption:after{display:none}
+#caption{font-size:13px;color:#f6f6fa;font-weight:550;text-shadow:0 1px 5px #02030b,0 1px 13px #000;text-align:center}
+#modes,.aside button,.aside a,#shots,#menu[aria-expanded=true]+#places{border:1px solid #ffffff32;background:#0b0d19a8;backdrop-filter:blur(13px);box-shadow:0 4px 20px #0002}
+#modes{padding:4px;gap:0;width:fit-content;max-width:100%;margin:9px auto 0;border-radius:14px}
+#modes button{border:0;border-radius:10px;background:transparent;white-space:nowrap;min-height:36px;height:36px;padding:0 clamp(8px,1.25vw,21px);font-size:11px;letter-spacing:.045em}
+#modes button[aria-pressed=true]{background:var(--hot);color:#171620;text-shadow:none}
+#modes button:hover{background-color:#ffffff2c;color:white}
+.aside button,.aside a{min-height:36px;height:36px;border-radius:10px;font-size:11px}
+#labOpen{background:#ffcb0d;color:#0a0b12;text-shadow:none;font-weight:850;box-shadow:0 2px 14px #eaad0730}
+#menu,#places button{text-shadow:0 1px 5px black}
+#shots{bottom:54px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
+@media(max-width:820px),(max-height:550px){
+ .aside{right:var(--edge);bottom:137px;gap:4px}
+ .aside button,.aside a{padding:0 8px;font-size:10px}
+ .aside #labOpen{font-size:0}.aside #labOpen:after{content:'Light lab';font-size:10px}
+ nav{bottom:137px;font-size:10px}#menu{height:36px;min-height:36px;padding:0 7px}
+ #modes{width:100%}#modes button{font-size:10px;padding:0 6px;flex:1}
+ #readout{bottom:52px}#shots{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:610px){
+ .aside{width:calc(100% - var(--edge)*2);bottom:131px;justify-content:center}
+ .aside button,.aside a{padding:0 6px;white-space:nowrap;font-size:10px;flex:1}
+ .aside #details:after,#share:after{font-size:10px}
+ .aside #storyLink{font-size:0}.aside #storyLink:after{content:'Film';font-size:10px}
+ nav{bottom:176px;left:var(--edge)}
+ #menu{font-size:10px;border-radius:9px}
+ #shots{z-index:14}#readout:has(#shots:not([hidden])){z-index:10}
+ #modes button{letter-spacing:0;padding:0 2px;font-size:clamp(8px,2.5vw,10px)}
+ #caption{font-size:11px}
+ #bearing{display:none}
+}
+@media(max-height:550px) and (min-width:611px){
+ .aside,nav{bottom:88px}#readout{bottom:29px;width:min(95%,520px)}
+ #bearing,.metric{display:none}
+}
+
+#signal{box-shadow:none}

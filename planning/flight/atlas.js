@@ -5,48 +5,77 @@ const $=s=>document.querySelector(s), menu=$('#menu'), canvas=$('#world'), reduc
 const sites = {
  // order: compass origin, scan extent, datum, elevation range, overview, orbit, approach
  monas:['Jakarta','Monas · Merdeka Square',106.82715,-6.17539,2350,0,132,
- [-330,-1550,1810,0,0,22,48],[208,-420,178,0,0,57,40],[41,-206,3,0,0,46,52],
+ [-330,-1550,1810,0,0,22,48],[89,-325,125,0,0,64,37],[24,-168,11,0,0,56,54],
  'Monas rises 132 m above the square.','Height','132 m','Simulated lighting & skyline'],
  borobudur:['Borobudur','Magelang · Central Java',110.20382,-7.60794,475,0,35,
  [-36,-223,312,0,0,2,45],[-103,-132,58,0,0,15,42],[-32,-14,28,0,0,25,47],
- 'Three rings of stone surround the summit.','Stupas','72','Reconstructed stonework'],
- prambanan:['Prambanan','Sleman · Klaten',110.49147,-7.75204,520,0,47,
- [-115,-240,345,-10,0,7,50],[74,-152,64,-20,4,16,42],[-74,-41,14,-31,4,19,52],
- 'Shiva’s tower rises above the inner court.','Shiva tower','47 m','Reconstructed temple complex'],
- toraja:['Toraja','Tongkonan · South Sulawesi',119.91195,-3.00147,180,0,11.5,
- [-25,76,95,0,0,0,44],[-33,46,24,0,-6,3,44],[-27,5.5,2.6,2,-10,5,48],
- 'Eight houses face a row of rice barns.','Houses','08','Illustrative village layout'],
- toba:['Lake Toba','Samosir · North Sumatra',98.82,2.62,108000,903,1170,
- [2000,-36500,94400,0,0,900,50],[-32000,-53600,30400,0,0,900,46],[21000,-9000,3960,2500,5500,900,50],
- 'A volcanic lake stretches for 100 km.','Length','100 km','Terrain reconstruction'],
- padar:['Padar Island','Komodo National Park',119.5694,-8.6575,9000,0,255,
- [500,-5000,7900,0,-700,15,52],[1600,-5200,1960,-670,-840,20,45],[-1150,-3250,420,-1600,-1700,0,46],
- 'Three bays meet along a single ridge.','Bays','03','Terrain reconstruction'],
- kelimutu:['Kelimutu','Crater lakes · Flores',121.817,-8.767,3400,1420,260,
- [-390,-1280,3900,-310,0,1490,48],[-850,-1070,2280,-260,0,1490,48],[-425,-420,1780,15,20,1490,53],
- 'A narrow ridge divides two crater lakes.','Lakes','03','Estimated crater walls']
+ 'Three rings of stone surround the summit.','Stupas','72','Reconstructed stonework']
 };
 const details={
  monas:[['Flame',[17,-27,124,0,0,121.5,34],'A 14 m flame above the viewing deck.'],
         ['Gambir line','rail','Follow the elevated railway past Monas.'],
         ['Platform','platform','Gambir · Looking along the platform.'],
-        ['Carriage','inside','Inside a simulated passenger coach.']],
- borobudur:[['Stupas',[-27.4,-9.5,24.6,12,2,23.6,50],'The uppermost ring has 16 stupas.'],['Terraces',[-60,40,118,0,0,14,40],'Square terraces lead to circular rings.']],
- prambanan:[['Shiva tower',[-66,-22,13,-32,4.5,21,50],'The central tower rises 47 metres.'],['Court',[-4,-20,2.5,-31,5,19,62],'Inside the temple court.']],
- toraja:[['Rice barns',[21,-2.5,2.8,-2,14,3.8,46],'A row of raised rice barns.'],['Roofline',[-34,-2,11,-7,-10,7,46],'The roofs curve up at both ends.']],
- toba:[['Caldera',[-30000,-62000,26000,3500,0,-2500,42],'High above the caldera.'],['Samosir',[0,-2500,105000,0,0,900,46],'Samosir sits within Lake Toba.']],
- padar:[['Coast',[4200,-5200,2300,300,-300,0,42],'Follow the inlets around Padar Island.'],['Ridge',[-1288,-2749,198,-1590,-1842,-30,60],'Over the ridge toward the bays.']],
- kelimutu:[['Ata Mbupu',[-640,200,1660,-980,365,1490,50],'Across the western crater.'],['Three lakes',[-330,30,3700,-330,30,1500,40],'The two eastern lakes share a narrow wall.']]
+        ['Carriage','inside','Inside a simulated passenger coach.'],
+        ['North pool',[12,325,4.5,10,273,9.1,41],'Water reflects the city and monument in real time.'],
+        ['Avenue',[53,-182,6,69,-202,8,48],'Streetlights filter through the park canopy.'],
+        ['Paving',[26,-53,1.24,25,-46,.12,43],'Wet paving scatters the reflected light.'],
+        ['Marble',[30,-68,29,0,0,15,43],'The square terrace spans 45 metres.']],
+ borobudur:[['Stupas',[-27.4,-9.5,24.6,12,2,23.6,50],'The uppermost ring has 16 stupas.'],['Terraces',[-60,40,118,0,0,14,40],'Square terraces lead to circular rings.']]
 };
 const names=Object.keys(sites),V=(...p)=>new T.Vector3(...p);
 let root,id,site,anim,lit=false,pending=0,orb,aim,phase=1,t=0,heat=0;
 let film,railView='',shot=-1,started=0,linkPose=null;
 const clamp=T.MathUtils.clamp;
 const ease=x=>x*x*(3-2*x);
+let ultra=false;
+const enabled=Array(12).fill(1);
+const lab=$('#lab');
+const options=[
+ ['Procedural noise','Grain in the paving, sky and marble.',6],
+ ['Normal mapping','Raking light over textured stone.',6],
+ ['Roughness map','Wet patches scatter the light differently.',6],
+ ['Ambient occlusion','Contact shadows under the terraces.',7],
+ ['Soft directional shadows','Filtered shadows from the actual geometry.',7],
+ ['Subsurface scattering','Light passing through thin leaves. A real-time approximation.',5],
+ ['Planar reflection','A second camera below the waterline.',4],
+ ['Water caustics','Moving bands of light beneath the surface.',4],
+ ['Fresnel rim light','Look along the edge of the marble.',7],
+ ['Volumetric fog','Layers of haze between the city blocks.',-1],
+ ['Emissive bloom','Soft light around windows and the flame.',0],
+ ['ACES filmic tone mapping','The highlight roll-off on the marble and gold.',0]
+];
+function labState(){
+ const total=enabled.reduce((a,b)=>a+b,0);
+ $('#labCount').textContent=total+' / 12';
+ $('#labOpen').textContent='Light lab · '+total;
+ for(const [i,btn] of [...lab.querySelectorAll('[data-effect]')].entries())btn.setAttribute('aria-pressed',String(!!enabled[i]));
+ lastStatic=null
+}
+function openLab(open){
+ lab.hidden=!open;$('#labOpen').setAttribute('aria-expanded',String(open));
+ document.body.classList.toggle('labOpen',open);
+ if(!open){$('#labOpen').focus({preventScroll:true});if(location.hash.includes('?light='))history.replaceState(null,'','#'+id)}
+}
+$('#labOpen').onclick=()=>openLab(true);
+$('#closeLab').onclick=()=>openLab(false);
+$('#restore').onclick=()=>{enabled.fill(1);labState()};
+$('#density').onchange=e=>{ultra=e.target.value==='8k';resize()};
+for(const [i,[name,hint,preset]] of options.entries()){
+ const row=document.createElement('div'),toggle=document.createElement('button'),find=document.createElement('button');
+ toggle.dataset.effect=i;toggle.innerHTML='<small>'+String(i+1).padStart(2,'0')+'</small>'+name+'<i></i>';
+ toggle.onclick=()=>{enabled[i]=1-enabled[i];$('#labHint').textContent=hint;labState()};
+ find.textContent='◎';find.title='Focus on '+name;find.setAttribute('aria-label',find.title);
+ find.onclick=()=>{
+   const goto=()=>{if(preset<0){orb=unpack(site[8]);resetShot();stopFlight();selectMode('aerial')}else viewShot(preset);$('#labHint').textContent=hint;labState()};
+   if(id==='monas'&&wanted===id){goto();history.replaceState(null,'','#monas?light='+(i+1))}
+   else{location.hash='monas?light='+(i+1);$('#labHint').textContent=hint}
+ };
+ row.append(toggle,find);$('#fxRows').append(row)
+}
 function resize(){
  const w=innerWidth,h=innerHeight;
- const budget=createFilm?2250000:(matchMedia('(pointer:coarse)').matches?780000:1620000);
- const d=window.masterDPR||Math.min(devicePixelRatio,1.75,Math.sqrt(budget/(w*h)));
+ const budget=createFilm?2250000:(matchMedia('(pointer:coarse)').matches?1680000:4096000);
+ const d=window.masterDPR||(ultra?Math.min(7680/Math.max(w,h),Math.sqrt(33177600/(w*h))):Math.min(Math.max(1.12,devicePixelRatio),2.25,Math.sqrt(budget/(w*h))));
  send({type:'resize',w,h,d});lastStatic=null;
 }
 function unpack(v){
@@ -128,7 +157,7 @@ function frame(dt){
   if(anim.at>=anim.len){orb=anim.end;aim=orb.slice();anim=null;selectMode(scan?'aerial':vMode)}
  }else orb=tween(orb,aim,reduced.matches?1:1-Math.exp(-dt*13));
  heat=T.MathUtils.lerp(heat,lit?1:0,reduced.matches?1:1-Math.exp(-dt*6));
- const next={type:'draw',serial:pending,slug:id,phase,t,lit,heat,railView,view:orb,
+ const next={type:'draw',enabled:enabled.slice(),serial:pending,slug:id,phase,t,lit,heat,railView,view:orb,
    rain:id==='monas'&&!reduced.matches&&railView!=='inside'?1:0};
  // At most one pending draw. Coalesce stale poses on slow GPUs.
  if(inFlight){queued=next;return}
@@ -139,7 +168,7 @@ function updateHUD(){
  const E={x:x+Math.sin(b)*Math.cos(e)*r,y:y-Math.cos(b)*Math.cos(e)*r,z:z+Math.sin(e)*r};
  const fixed=(u,n)=>Math.abs(u).toFixed(n);
  const lat=site[3]+E.y/110574,lon=site[2]+E.x/(111320*Math.cos(site[3]*Math.PI/180));
- const east=['toraja','kelimutu','padar'].includes(id);
+ const east=false;
  $('time').textContent=new Date(Date.now()+(east?8:7)*3600000).toISOString().slice(11,19)+(east?' WITA':' WIB');
  $('#coord').textContent=fixed(lat,5)+'°'+(lat<0?'S':'N')+'\n'+fixed(lon,5)+'°E';
  $('#alt').textContent='Z '+Math.round(E.z).toLocaleString('en-US')+' M · MODEL';
@@ -147,7 +176,7 @@ function updateHUD(){
  $('#compass').textContent=String(Math.round(deg)%360).padStart(3,'0')+'°';
  $('#bearing span').style.backgroundPositionX=(-deg*2)+'px';
  const scanning=phase<1;
- $('#caption').textContent=scanning?'Revealing the '+(['padar','toba','kelimutu'].includes(id)?'terrain':'structures')+'…':lit?'Elevation · relative to the scene':site[10];
+ $('#caption').textContent=scanning?'Revealing the '+'structures'+'…':lit?'Elevation · relative to the scene':site[10];
  if(shot>=0&&!lit)$('#caption').textContent=details[id][shot][2];
  if(railView){$('#what').textContent='Rail gauge';$('#value').textContent='1,067 mm';return}
  $('#what').textContent=scanning?'Area scan':site[11];
@@ -177,6 +206,8 @@ function receive(msg){
  if(type==='error'){fail();console.error(msg.message);return}
  if(slug!==wanted)return;
  if(type==='drawn'){
+   if(msg.mask)canvas.dataset.fx=msg.mask;
+   if(msg.size)$('#actualSize').textContent=msg.size;
    if(msg.orb&&railView===msg.railView)orb=aim=msg.orb;
    if(canvas.dataset.ready===slug)return;
    canvas.dataset.ready=slug;canvas.removeAttribute('aria-busy');
@@ -280,8 +311,8 @@ function input(dx,dy,zoom=1){
  if(anim)stopFlight();
  if(shot>=0)resetShot();
  aim[3]+=dx;aim[4]=clamp(aim[4]+dy,-.38,1.52);
- aim[5]=clamp(aim[5]*zoom,site[4]*.007,site[4]*1.64);
- if(id!=='monas'&&id!=='toraja'&&id!=='prambanan'&&id!=='borobudur')aim[4]=Math.max(.14,aim[4]);
+ aim[5]=clamp(aim[5]*zoom,(id==='monas'&&Math.hypot(...aim.slice(0,2))<5&&aim[2]>43&&aim[2]<80)?164:site[4]*.007,site[4]*1.64);
+
  aim[4]=Math.max(aim[4],Math.asin(clamp((site[5]+1.8-aim[2])/aim[5],-1,.999)));
  selectMode('');
 }
@@ -301,6 +332,7 @@ window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||locator.open||$('#sharing').open)return;
  const fn={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.1],ArrowDown:[0,-.1],'+':[0,0,.83],'=':[0,0,.83],'-':[0,0,1.2]}[e.key];
  if(fn){e.preventDefault();input(...fn)}
+ if(e.key==='Escape'&&!lab.hidden){openLab(false);return}
  if(e.key==='Escape'){menu.setAttribute('aria-expanded','false');move('aerial')}
 });
 menu.onclick=()=>{showShots(false);menu.setAttribute('aria-expanded',menu.getAttribute('aria-expanded')!=='true')};
@@ -344,7 +376,15 @@ window.addEventListener('message',e=>{
 function applyLink(){
  if(!linkPose||!id)return;
  const params=linkPose;linkPose=null;
- if(params.has('view')){
+ if(params.has('light')&&id==='monas'){
+   const idx=Number(params.get('light'))-1;
+   if(Number.isInteger(idx)&&options[idx]){
+     const selected=options[idx];
+     if(selected[2]>=0)viewShot(selected[2]);
+     $('#labHint').textContent=selected[1];
+     openLab(true)
+   }
+ }else if(params.has('view')){
    const i=Number(params.get('view'));
    if(Number.isInteger(i)&&details[id][i])viewShot(i);
  }else if(params.has('cam')){
@@ -359,7 +399,7 @@ function applyLink(){
 function navigate(){
  if(film?.active){film.leave();return}
  const [slug,params]=location.hash.slice(1).split('?');
- if(['seven','how','scale'].includes(slug)){location.replace('../docs/collection.html#'+slug);return}
+
  linkPose=new URLSearchParams(params);
  if(slug===id&&wanted===slug){if(!params)move('scan');applyLink();return}
  load(slug);
@@ -385,16 +425,16 @@ function tick(now){
  if(film?.active){if(!document.hidden)film.tick();return}
  if(!root||document.hidden||locator.open||wanted!==id)return;
  // With a static landmark the shader clock is immaterial once the camera settles.
- if(!anim&&id!=='monas'&&!reduced.matches&&Math.abs(heat-(lit?1:0))<.001&&
+ if(!anim&&(id!=='monas'||ultra)&&!railView&&!reduced.matches&&Math.abs(heat-(lit?1:0))<.001&&
      orb.every((v,i)=>Math.abs(v-aim[i])<.00001)){
-   const key=[id,shot,lit,innerWidth,innerHeight,...aim].join(',');
+   const key=[id,shot,lit,innerWidth,innerHeight,...enabled,ultra,...aim].join(',');
    if(key===lastStatic){if(now-lastHud>500){updateHUD();lastHud=now}return}
    lastStatic=key
  }else if(!reduced.matches)lastStatic=null;
  if(reduced.matches && anim){orb=anim.end;resetShot();stopFlight()}
  if(!reduced.matches)t+=dt;
  if(reduced.matches){
-   const key=[id,shot,lit,innerWidth,innerHeight,...aim].join(',');
+   const key=[id,shot,lit,innerWidth,innerHeight,...enabled,ultra,...aim].join(',');
    if(lastStatic===key){
      if(now-lastHud>250){updateHUD();lastHud=now}
      return;
@@ -428,7 +468,7 @@ try{
    if(!url.hash)url.hash='monas';
    location.replace(url)
  }
- resize();window.addEventListener('resize',resize);
+ labState();resize();window.addEventListener('resize',resize);
  const query=new URLSearchParams(location.search);
  const stopAt=query.has('frame')&&Number.isInteger(Number(query.get('frame')));
  film=window.atlasMovie||createFilm(renderer,()=>{showShots(false);menu.setAttribute('aria-expanded','false');notice.hidden=true},()=>{

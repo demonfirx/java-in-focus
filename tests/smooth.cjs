@@ -31,7 +31,7 @@ const base=process.env.ATLAS_URL||'http://127.0.0.1:5783/';
   if(process.env.SHOTS){
     await p.evaluate(()=>document.querySelector('#night').currentTime=7.88);
     await p.waitForFunction(()=>!document.querySelector('#night').seeking);
-    await p.screenshot({path:'build/r06/movie-'+tall+'.jpg'})
+    await p.screenshot({path:'build/r07/movie-'+tall+'.jpg'})
   }
   await p.evaluate(()=>{window.blocks=[];window.zero=performance.now();document.querySelector('#skip').click()});
   const ready=async slug=>{
@@ -39,13 +39,13 @@ const base=process.env.ATLAS_URL||'http://127.0.0.1:5783/';
     return p.evaluate(s=>Math.round(performance.getEntriesByName('atlas-'+s).at(-1).startTime-zero),slug);
   };
   const times={monas:await ready('monas')};
-  for(const slug of ['borobudur','prambanan','borobudur','toraja','toba','padar','kelimutu']){
+  for(const slug of ['borobudur','monas','borobudur','monas']){
    await p.evaluate(s=>{window.zero=performance.now();document.querySelector('[data-site='+s+']').click()},slug);
    times[times[slug]?'return':slug]=await ready(slug)
   }
   console.log('ready ms',JSON.stringify(times),'long tasks (ms)',await p.evaluate(()=>blocks.join(',')));
   await p.evaluate(async()=>{
-    for(const s of ['padar','toba','prambanan','monas','toraja','borobudur']){
+    for(const s of ['borobudur','monas','borobudur','monas','borobudur']){
       document.querySelector('[data-site='+s+']').click();await new Promise(requestAnimationFrame)
     }
   });

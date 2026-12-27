@@ -1,3 +1,4 @@
+import {optics,lighting} from './optics.js';
 // The film set uses Y up, forward toward negative Z, in metres.
 import * as T from 'three';
 import {noise} from './look.js';
@@ -9,7 +10,7 @@ export const pick=list=>list[Math.floor(rand()*list.length)];
 const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(.5,10,8),pole=new T.CylinderGeometry(.5,.5,1,10);
 const palette=new Map();
 const color=num=>{if(!palette.has(num))palette.set(num,[num>>16&255,num>>8&255,num&255]);return palette.get(num)};
-export const U={};
+export const U=optics();
 for(const name of ['sec','blackout','wire','heat','rain','reflecting','water','dark','clock','phase','land','storm','rush','flash','sweep','scan','slew','air','intro','mosaic','noiseAmount'])U[name]={value:0};
 U.keyDown={value:0};
 U.echo={value:new T.Vector4(-1,-1,-1,-1)};U.contact={value:0};
@@ -34,7 +35,7 @@ void main(){
  vec4 world=modelMatrix*vec4(pt,1.);
  p=world.xyz;n=mat3(modelMatrix)*normal;pigment=tint;
  gl_Position=projectionMatrix*viewMatrix*world;
-}`,fragmentShader:noise+`
+}`,fragmentShader:noise+lighting+`
 uniform vec4 echo;
 uniform float sec,blackout,reflecting,air,wire,scan,heat,water,dark;
 varying vec4 pigment;varying vec3 n,p;
@@ -48,12 +49,20 @@ void main(){
  // outside the wave. Its unlit top must not erase blocks behind it.
  if(scan>0.&&P.y>1.&&length(P.xz)>scan+33.)discard;
  vec3 L=normalize(vec3(.46,.74,.34));
+ float material=floor(pigment.a+.5);
+ vec3 axis=abs(N.x)>.71?vec3(0,0,1):vec3(1,0,0);
+ vec2 mapping=vec2(dot(P,axis),abs(N.y)>.71?P.z:P.y);
+ vec4 tile=texture2D(rockMap,mapping*vec2(1.2,.91));
+ float rough=mix(.12,.85,tile.b);
+ float relief=material==2.||material==7.||material==8.? .068:
+                material==3.||material==21.? .105:.32;
+ N=perturb(N,axis,tile.rg,relief);
  float light=max(dot(L,N),0.);
  float rim=pow(clamp(1.-abs(dot(N,V)),0.,1.),3.);
  float k=floor(pigment.a+.5);
  vec3 rgb=pigment.rgb/255.;
  float grit=noise(P.xz*3.+P.y*2.)-.5;
- float high=pow(abs(dot(N,normalize(V+L))),27.);
+ float high=pow(abs(dot(N,normalize(V+L))),mix(75.,14.,rough));
  vec3 c=rgb*(vec3(.27,.30,.395)+vec3(.52,.47,.395)*light+.1*grit)+.11*rim;
  float power=1.-blackout;
  if(k==1.) c=rgb*1.19;
@@ -107,7 +116,7 @@ void main(){
    float ripples=noise(P.xz*2.+sec*.7)*.27+.73;
    c=vec3(.026,.067,.10)*ripples;
    float caustic=pow(.5+.5*cos(P.x*2.1+sec+4.*noise(P.xz*.71+sec*.33))*cos(P.z*2.-sec*.6),4.);
-   c+=vec3(.04,.11,.14)*caustic;
+   c+=vec3(.11,.27,.33)*(caustics(P.xz*.66,sec)+caustic);
    c+=vec3(.38,.61,.87)*ripples*(exp(-abs(r-23.)*.76)+.39*exp(-abs(r-12.)*.7));
    c+=vec3(.39,.23,.095)*ripples*exp(-.1*abs(P.x))*(.45+.49*sin(17.*P.z+sec*3.));
  }
@@ -233,7 +242,12 @@ void main(){
    float wrap=clamp((dot(N,key)+.35)/1.35,0.,1.);
    c*=.61+.41*wrap;
    c+=rgb*vec3(.38,.12,.055)*back+.084*high*vec3(1.,.83,.67);
-   c+=.025*(noise(P.xy*670.+P.z*270.)-.5);
+   // RGB diffusion profile for skin. Longer scattering distance in red.
+   float nd=dot(N,key);
+   vec3 radius=vec3(.72,.38,.22);
+   vec3 scatter=clamp((nd+radius)/(1.+radius),0.,1.);
+   c+=fxOn[5]*rgb*(.51*(scatter-max(nd,0.))+.21*vec3(1.,.29,.13)*rim);
+   c+=.018*(noise(P.xy*670.+P.z*270.)-.5);
  }
  if(k==26.)c=rgb*(.32+.66*light)+.041*high+.028*rim;
  if(k==22.)c+=.018*(noise(P.xy*540.+P.z*93.)-.5)+.028*rim;
@@ -245,6 +259,11 @@ void main(){
  if(k==24.){
     float city=noise(vec2(P.x*.91-P.z*.59+sec*.44,P.y*.72));
     c=vec3(.055,.107,.17)+vec3(.16,.155,.14)*smoothstep(.44,.67,city)*.74+vec3(.09,.12,.16)*rim;
+ }
+ if(k!=1. && k!=13. && k!=28. && k!=8.){
+   float shadow=shadeAt(P,dot(N,L));
+   c*=mix(.56,1.,shadow);
+   c+=(.034+.064*rim)*(1.-rough)*high;
  }
  gl_FragColor=vec4(c,1.);
 }`});
@@ -265,7 +284,7 @@ const commuter=new T.ShaderMaterial({
   `)
 });
 const ground=new T.ShaderMaterial({uniforms:U,vertexShader:`
-varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:noise+`
+varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:noise+lighting+`
 varying vec3 p;uniform vec4 echo;uniform sampler2D mirrorImage;uniform vec2 res; uniform float sec,water,blackout,dark;
 void main(){
  vec2 uv=gl_FragCoord.xy/res,xy=p.xz;
@@ -276,7 +295,9 @@ void main(){
  d+=(puddle-.5)*.016;
  vec2 slope=vec2(noise(xy*35.),noise(xy.yx*51.))-.5;
  float wetArea=1.-smoothstep(.52,1.28,length((xy-vec2(.26,1.5))*vec2(.68,1.)));
- float rough=mix(.7,.09,wetArea)*water;
+ vec4 pores=texture2D(rockMap,xy*.72);
+ slope+=pores.rg-.5;
+ float rough=clamp(mix(.48,.05,wetArea)*water+.58*(pores.b-.31),.025,.96);
  vec3 normal=normalize(vec3(slope.x*rough,1.,slope.y*rough));
  float fres=pow(1.-clamp(dot(normal,normalize(cameraPosition-p)),0.,1.),5.);
  vec2 q=uv+rough*slope*.012+vec2(mix(.33,.81,step(41.,sec)),1.)*d;
@@ -332,7 +353,9 @@ void main(){
     color*=1.-.8*exp(-ao*ao*6.);
  }
  color+=vec3(.28,.201,.097)*wake;
- color+=reflection*shine*(1.-.42*blackout);
+ color*=mix(.52,1.,shadeAt(p,.74))*(.81+pores.a*.4);
+ color+=reflection*shine*(1.-.42*blackout)*(1.16-.48*rough);
+ color+=vec3(.14,.09,.04)*water*wetArea*caustics(xy*2.28,sec)*smoothstep(9.,11.,sec);
  color+=blackout*vec3(.049,.059,.079)*(.68+puddle)*(1.-.64*smoothstep(22.,120.,r));
  if(blackout>.0){
    float lamp=length((xy-vec2(.12,-.26))*vec2(1.,1.33));
@@ -369,7 +392,7 @@ void main(){
 }`});
 const dome=new T.ShaderMaterial({uniforms:U,side:T.BackSide,depthWrite:false,depthTest:false,
 vertexShader:'varying vec3 dir;void main(){dir=vec3(position.x,position.z,position.y);vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
-fragmentShader:noise+`
+fragmentShader:noise+lighting+`
 uniform float blackout,clock;
 varying vec3 dir;
 void main(){

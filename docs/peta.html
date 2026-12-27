@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ODIE. · Explore the map · Seven Wonders of Indonesia</title>
+<title>ODIE. · Explore the map · Java in Focus</title>
 <link rel="icon" href="./odie.svg">
-<meta name="description" content="Search seven Indonesian landmarks on the map, tilt into 3D, and compare the reconstructed models with mapped outlines.">
+<meta name="description" content="Search Jakarta and Borobudur on the map, tilt into 3D, and compare the reconstructed models with mapped outlines.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <link rel="stylesheet" href="peta.css">
 <script src="places.js" defer></script>
@@ -16,25 +16,21 @@
 </head>
 <body>
 <main aria-label="Explore Indonesia">
-  <section id="map" aria-label="Interactive map of the seven wonders"></section>
+  <section id="map" aria-label="Interactive map of Jakarta and Borobudur"></section>
   <div id="note" role="status">Loading the map…</div>
   <header>
-    <div class="brand"><span class="odie">ODIE<span>.</span></span><div>Seven Wonders<small>INDONESIA</small></div></div>
+    <div class="brand"><span class="odie">ODIE<span>.</span></span><div>Java in Focus<small>INDONESIA</small></div></div>
     <form role="search">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg>
-      <input id="q" type="search" placeholder="Search the seven wonders" aria-label="Search by wonder, city or island" autocomplete="off">
+      <input id="q" type="search" placeholder="Search Jakarta and Borobudur" aria-label="Search by landmark, city or island" autocomplete="off">
     </form>
   </header>
   <aside aria-label="Explore places">
     <button id="sheet" aria-expanded="false" aria-controls="content">Show places</button>
     <div id="content">
       <section id="list">
-        <div id="filters" role="group" aria-label="Category">
-          <button data-type="all" aria-pressed="true">All</button>
-          <button data-type="culture" aria-pressed="false">Culture</button>
-          <button data-type="nature" aria-pressed="false">Nature</button>
-        </div>
-        <h1 id="count" aria-live="polite">Seven wonders</h1>
+
+        <h1 id="count" aria-live="polite">Two places</h1>
         <div id="rows"></div>
       </section>
       <section id="detail" hidden>
@@ -49,7 +45,7 @@
     </div>
   </aside>
   <div id="controls" role="group" aria-label="Map tools">
-    <button id="all" title="Show all seven" aria-label="Show all seven"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+    <button id="all" title="Show both places" aria-label="Show both places"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3.5"/></svg></button>
     <button id="tilt" aria-pressed="false" title="Switch between 3D and 2D">3D</button>
     <button id="north" aria-label="Reset bearing" title="North up">N ↑</button>
     <div><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>

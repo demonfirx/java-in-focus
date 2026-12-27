@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ODIE. — Jakarta · Night Search</title>
-<meta name="description" content="One yellow light is missing from the map. Follow it from Blok M to Fatahillah Square in ODIE’s interactive Jakarta, then explore seven Indonesian landmarks.">
+<title>ODIE. — Java in Focus · Jakarta &amp; Borobudur</title>
+<meta name="description" content="One yellow light is missing from the map. Follow it from Blok M to Fatahillah Square in ODIE’s interactive Jakarta, then explore Monas and Borobudur in 3D.">
 <meta name="theme-color" content="#0e0d16">
-<meta property="og:title" content="ODIE. — Jakarta · Night Search">
-<meta property="og:image" content="https://demonfirx.github.io/seven-wonders-indonesia/img/jakarta-night.jpg">
-<link rel="canonical" href="https://demonfirx.github.io/seven-wonders-indonesia/">
+<meta property="og:title" content="ODIE. — Java in Focus · Jakarta &amp; Borobudur">
+<meta property="og:image" content="https://demonfirx.github.io/java-in-focus/img/jakarta-night.jpg">
+<link rel="canonical" href="https://demonfirx.github.io/java-in-focus/">
 <link rel="icon" href="./odie.svg">
 
-<link rel="preload" as="script" href="flight/player.js?mix=night-06">
+<link rel="preload" as="script" href="flight/player.js?mix=focus-07">
 <script>
   // Start the streaming library in parallel with the player on film visits only.
   if (window.MediaSource && location.protocol !== 'file:') {
     const q = new URLSearchParams(location.search);
     if (!q.has('frame') && (q.has('at') || location.hash === '#jakarta' ||
-        (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+        !location.hash)) {
       const link = document.createElement('link');
       link.rel = 'preload';
       link.as = 'script';
@@ -26,11 +26,11 @@
     }
   }
 </script>
-<link rel="stylesheet" href="flight/survey.css?mix=night-06">
+<link rel="stylesheet" href="flight/survey.css?mix=focus-07">
 <link rel="stylesheet" href="./odie.css">
 </head>
 <body class="boot">
-<video id="night" preload="auto" playsinline disablepictureinpicture hidden aria-label="Jakarta Night Search. Fictional route and simulated readings."></video>
+<video id="night" autoplay muted preload="auto" playsinline disablepictureinpicture hidden aria-label="Jakarta Night Search. Fictional route and simulated readings."></video>
 <canvas id="world" tabindex="0" aria-label="3D scene. Drag or use arrow keys to orbit, scroll or use plus and minus to zoom."></canvas>
 <img id="preview" alt="" decoding="async">
 <canvas id="storyHUD" aria-label="Fictional Jakarta night search. All characters, scan results and readings are simulated." hidden></canvas>
@@ -51,12 +51,14 @@
 </div>
 <section id="filmMenu" hidden aria-label="Jakarta story">
  <button id="cutMenu" aria-expanded="false" aria-controls="chapters">Scenes</button>
- <button id="skip">Explore atlas ↗</button>
+ <button id="skip">Explore 3D ↗</button>
  <div id="chapters" hidden>
    <strong><span class="odie">ODIE<span>.</span></span> &nbsp; Jakarta / Night Search</strong>
    <label class="quality" hidden>Quality
      <select id="quality" aria-label="Playback quality">
        <option value="auto">Auto</option>
+       <option value="4320" hidden>8K · 30 fps · HEVC</option>
+       <option value="2160" hidden>4K · 60 fps</option>
        <option value="1080">1080p · 60 fps</option>
        <option value="720">720p · 60 fps</option>
        <option value="eco">720p · Data saver</option>
@@ -71,14 +73,14 @@
  </div>
 </section>
 <div id="glass"  aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<div id="notice" role="status">Preparing the city…</div>
+<div id="notice" role="status"></div>
 <dialog id="sharing"><form method="dialog"><label for="link">Link to this view</label><input id="link" readonly><button>Close</button></form></dialog>
 <header>
   <div class="title"><span class="brand"><span class="odie">ODIE<span>.</span></span></span><h1>Jakarta</h1><p id="tag">Monas · Merdeka Square</p></div>
   <div id="bearing" aria-label="Camera bearing"><span></span><b>▲</b><output id="compass"></output></div>
   <div id="tele"><time></time><p id="coord"></p><span id="alt"></span></div>
 </header>
-<nav aria-label="Destinations"><button id="menu" aria-expanded="false">Survey sites <span>⌃</span></button><div id="places"></div></nav>
+<nav aria-label="Destinations"><button id="menu" aria-expanded="false">Java in Focus <span>⌃</span></button><div id="places"></div></nav>
 <section id="readout" aria-label="Survey controls">
   <div id="signal"><span class="live">● RX</span><span class="bars" aria-hidden="true">╎╏┃╏╎┃╏</span><span id="caption" aria-live="polite"></span></div>
   <div id="modes">
@@ -88,16 +90,23 @@
   <div id="shots" hidden></div>
 </section>
 <div class="aside"><div class="metric"><span id="what"></span><strong id="value"></strong></div>
-  <button id="storyLink">Night search</button><button id="share">Share view ↗</button>
+  <button id="labOpen" aria-expanded="false" aria-controls="lab">Light lab · 12</button><button id="storyLink">Night search</button><button id="share">Share view ↗</button>
   <a id="atlas" href="peta.html#monas"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16M15 5v16"/></svg>Map</a>
   <a id="details" href="./monas/index.html" target="_blank" rel="noopener">Field notes ↗</a>
 </div>
+<section id="lab" hidden aria-label="Light lab">
+ <div class="labTitle"><b>LIGHT LAB</b><span id="labCount">12 / 12</span><button id="closeLab" aria-label="Close light lab">×</button></div>
+ <p>Toggle an effect or use <b>◎</b> to frame a detail.</p>
+ <div id="fxRows"></div>
+ <p id="labHint" aria-live="polite">Compare effects without moving the camera.</p>
+ <div class="tools"><span id="actualSize"></span><select id="density" aria-label="3D render resolution"><option value="auto">Auto</option><option value="8k">8K detail</option></select><button id="restore">Reset</button></div>
+</section>
 <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="./collection.html#how" target="_blank" rel="noopener">Data credits</a> · <span id="basis">Simulated lighting &amp; skyline</span></footer>
-<dialog id="locator" aria-label="Search the seven wonders">
+<dialog id="locator" aria-label="Explore Jakarta and Borobudur">
   <div class="mapHead"><b><span class="odie">ODIE<span>.</span></span><span>Indonesia</span></b><button id="closeMap">Back to 3D &nbsp; ×</button></div>
   <iframe title="OpenStreetMap explorer" id="pick"></iframe>
 </dialog>
 <noscript><a href="./collection.html">Open the illustrated collection</a></noscript>
-<script src="flight/player.js?mix=night-06" data-survey="flight/survey.js?mix=night-06"></script>
+<script src="flight/player.js?mix=focus-07" data-survey="flight/survey.js?mix=focus-07"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ function sheet(open) {
   main.classList.toggle('open',open);
   $('#sheet').setAttribute('aria-expanded',open);
   $('#sheet').textContent = current ? current.name + (open?' · Hide details':' · Show details') :
-     (open?'Show more map':'Explore '+results.length+' '+(results.length===1?'wonder':'wonders'));
+     (open?'Show more map':'Explore '+results.length+' '+(results.length===1?'location':'locations'));
   map?.resize();
 }
 $('#sheet').onclick=()=>sheet(!main.classList.contains('open'));
@@ -110,7 +110,7 @@ function selectPlace(p,write=true){
     '<p class="source">'+(links.length?'OSM outlines · '+links.join(' · '):'Regional view · Approximate map focus')+'</p>';
   const visit=$('#info .guide');
   const angle=document.createElement('button');
-  angle.id='showModel';angle.textContent=p.id==='toraja'?'Tilt village map':'View 3D on map';
+  angle.id='showModel';angle.textContent='View 3D on map';
   angle.onclick=()=>{focus3D(p,heading);drawModel?.(p.id)};
   visit.after(angle);
   if(parent!==window){
@@ -170,10 +170,10 @@ function unavailable(){
 }
 function focus3D(p,bearing=0,pitch=55){
  if(!map)return;
- const z={monas:16.85,borobudur:17,prambanan:16.55,toraja:16.1,padar:12.15,kelimutu:14.25,toba:9.1};
+ const z={monas:16.85,borobudur:17};
  sheet(false);
  const phone=small.matches;
- const center=({toba:[98.82,2.62],kelimutu:[121.813,-8.766],padar:[119.566,-8.665]})[p.id]||p.point;
+ const center=p.point;
  map.stop().easeTo({center,zoom:z[p.id]-(phone ? .83 : 0),pitch,bearing,offset:[phone?-10:173,phone?42:47],duration:motion()});
 }
 function start(){
@@ -196,7 +196,7 @@ function start(){
     if(window.attachSurvey)drawModel=window.attachSurvey(map,state=>{
        document.body.classList.toggle('onModel',state==='on');
        const label=$('#showModel');
-       if(label)label.textContent=state==='loading'?'Loading 3D…':state==='on'?'Recenter 3D':state==='error'?'Retry 3D':current?.id==='toraja'?'Tilt village map':'View 3D on map';
+       if(label)label.textContent=state==='loading'?'Loading 3D…':state==='on'?'Recenter 3D':state==='error'?'Retry 3D':'View 3D on map';
     });
     shapes();markers();
   });

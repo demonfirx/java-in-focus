@@ -98,4 +98,4 @@ def web(slug):
     print(slug,'triangles',tri,'KB',len(data)//1024,flush=True)
 if __name__=='__main__':
     OUT.mkdir(exist_ok=True)
-    for slug in sys.argv[1:] or lod:web(slug)
+    for slug in sys.argv[1:] or ('monas','borobudur'):web(slug)

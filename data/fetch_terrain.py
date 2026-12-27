@@ -7,6 +7,7 @@ from PIL import Image
 
 RAW = pathlib.Path(__file__).parent / "raw"
 AREAS = {  # name: (south, west, north, east, elevation zoom, colour zoom)
+    "java": (-9.28, 104.88, -4.92, 112.18, 9, 9),
     "toba":     (2.14, 98.02, 3.10, 99.62, 11, 11),
     "tobafar": (1.30, 97.50, 3.94, 100.14, 9, 9),
     "sumatra": (-2.00, 94.20, 7.24, 103.44, 7, 7),
@@ -17,7 +18,7 @@ AREAS = {  # name: (south, west, north, east, elevation zoom, colour zoom)
     "padar":    (-8.725, 119.475, -8.595, 119.645, 14, 14),
     "kelimutu": (-8.800, 121.785, -8.735, 121.850, 14, 14),
 }
-UA = {"User-Agent": "seven-wonders-model/1.0"}
+UA = {"User-Agent": "java-in-focus/1.0"}
 
 def px(lat, lon, z):
     n = 256 * 2**z
@@ -47,6 +48,7 @@ def mosaic(area, z, fmt):
     return out[int(y0-oy):int(y1-oy), int(x0-ox):int(x1-ox)]
 
 for name, (s, w, n, e, ze, zc) in AREAS.items():
+    if len(sys.argv)>1 and name not in sys.argv[1:]: continue
     if (RAW / f"{name}.npz").exists(): continue
     a = mosaic((s, w, n, e), ze, "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png").astype(np.float32)
     h = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768

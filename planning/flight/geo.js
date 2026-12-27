@@ -40,12 +40,7 @@ const config={
  // anchor, visual radius, reference elevation, object selection, minimum zoom
  monas: [106.82715,-6.17539,95,0,i=>i>=1&&i<=3,13],
  borobudur: [110.2038164,-7.60797075,105,0,i=>i<=8,13],
- prambanan: [110.49147,-7.75204,155,0,i=>i<=8,12.7],
- padar: [119.5694,-8.6575,5300,0,i=>i<=1,9.3],
- kelimutu: [121.817,-8.767,1640,1430,i=>i<=4,10.2],
- toba: [98.82,2.62,53700,895,i=>i<=2||i===6,7]
 };
-// The Toraja village layout is an architectural study. Keep it off individual plots.
 const code={
  vertexShader:`attribute vec4 pigment;varying vec3 v;varying vec4 ink;
  void main(){vec4 p=instanceMatrix*vec4(position,1.);v=p.xyz;ink=pigment;
@@ -85,7 +80,7 @@ export function attach(map,onState){
    return selected&&config[selected]&&map.getPitch()>5&&map.getZoom()>=config[selected][5];
  }
  const layer={
-   id:'seven-models',type:'custom',renderingMode:'3d',
+   id:'focus-models',type:'custom',renderingMode:'3d',
    onAdd(m,gl){
      web=new T.WebGLRenderer({canvas:m.getCanvas(),context:gl});
      web.autoClear=false;
