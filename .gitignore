@@ -10,3 +10,5 @@ planning/PLAN.md
 planning/flight/models/
 planning/flight/survey.js
 planning/flight/overlay.js
+
+planning/flight/explore.js

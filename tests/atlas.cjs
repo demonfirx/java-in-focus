@@ -73,7 +73,8 @@ async function run() {
       await p.click('#inspect');
       await p.locator('#shots button').first().click();
       assert.equal(await p.locator('#notice').isVisible(),false);
-      assert.equal(await p.evaluate(()=>document.querySelector('#world').getContext('webgl2').isContextLost()),false);
+      await p.waitForFunction(id=>document.querySelector('#world').dataset.ready===id,id);
+      assert.equal(await p.evaluate(()=>document.body.classList.contains('fallback')),false);
       await p.click('#aerial');
     }
     console.log('PASS all seven model packets and field notes');

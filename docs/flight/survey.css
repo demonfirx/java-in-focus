@@ -190,3 +190,16 @@ body:not(.screening) #world{animation:arrive .46s ease-out}
  .screening #filmMenu{top:auto;bottom:4px}
  #filmMenu #chapters{top:auto;bottom:calc(100% + 4px)}
 }
+
+/* Native decoding for the film. The scene preview sits under the live HUD. */
+.boot header,.boot nav,.boot #readout,.boot .aside,.arriving header,.arriving nav,.arriving #readout,.arriving .aside{visibility:hidden}
+#night,#preview{position:absolute;inset:0;width:100%;height:100%;background:#090911}
+#night{z-index:1;object-fit:contain;touch-action:manipulation}
+#preview{opacity:0;object-fit:cover;transition:opacity .27s ease-out;pointer-events:none}
+#preview.show{opacity:1;transition-duration:.105s}
+.native footer{z-index:2}
+.native #filmVolume{left:clamp(9px,2.4vw,49px);top:max(11px,4vh);transform:none;backdrop-filter:blur(10px) saturate(1.25);-webkit-backdrop-filter:blur(10px) saturate(1.25);--logoSize:clamp(20px,2vw,34px)}
+.native #world{visibility:hidden}
+@media(max-aspect-ratio:1/1){.native #filmVolume{top:max(9px,env(safe-area-inset-top));left:8px;height:38px}}
+@media(max-width:440px){.native #filmVolume .volumeTrack{width:clamp(48px,calc(100vw - 300px),82px)}}
+@media(prefers-reduced-motion:reduce){#preview,#preview.show{transition:none}}

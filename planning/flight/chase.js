@@ -8,13 +8,28 @@ track.arcLengthDivisions=1600;
 const L=track.getLength(),p=s=>track.getPointAt(T.MathUtils.clamp(s/L,0,1)),
  forward=s=>p(s+1).sub(p(s-1)).normalize(),right=s=>forward(s).cross(V(0,1,0)),
  station=t=>342+17*(t-6.29),deck=14;
-export function pursuit(t,tall){
- const s=station(t),a=1-T.MathUtils.smootherstep(t,6.29,7.3);
- const d=s-14-a*14;
- const eye=p(d).addScaledVector(right(d),(tall?.78:1)*5.1+a*2.2);
- eye.y=deck+5.01+a*3;
- const aim=p(s);aim.y=deck+2.46;
- return [...eye.toArray(),...aim.toArray(),31.4+6*a+(tall?15:0),0]
+// Camera blocking in metres relative to the moving last car. Positive travel
+// means we have passed the tail. Keep the lens in the empty track at window level.
+export function pursuit(t,tall,key){
+ const [travel,x,h,lead,lateral,lookHeight,lens,bank]=key(
+ // time, travel, offset, height, aim ahead of camera, aim offset, aim height, vFOV, roll
+ [6.29,-99,14.5,38,108,1,4,61,11],
+ [6.76,-52,8,18,57,1,3,54,5],
+ [7.15,-27,3.2,5.6,30,.5,2.65,47,-5],
+ [7.51,-13,.84,1.95,13.4,.05,2.39,42,-2],
+ [7.88,-5.25,.49,2.10,5.48,.08,2.27,46,1],
+ [8.04,-3.9,1.76,2.39,4.65,.22,2.39,56,7],
+ [8.21,-.92,3.22,2.50,5.06,1.44,2.37,67,11],
+ [8.41,6.65,3.53,2.30,5.37,1.84,2.28,69,5],
+ [8.65,19.1,3.45,1.88,7.21,2.12,2.36,69,-3],
+ [8.88,34.9,5.91,3.27,16,4.29,2.79,68,-11],
+ [9.2,59.7,14.2,4.41,19,34,-6.6,72,-15]);
+ const d=station(t)+travel;
+ const eye=p(d).addScaledVector(right(d),x);
+ eye.y=deck+h;
+ const aim=p(d+lead).addScaledVector(right(d+lead),lateral);
+ aim.y=deck+lookHeight;
+ return [...eye.toArray(),...aim.toArray(),lens+(tall?27:0),bank]
 }
 const white=0xe7ebeb,navy=0x0d3e88,cyan=0x338ed3,steel=0x6c7887,dark=0x0e1420;
 function carriage(i){
@@ -34,10 +49,22 @@ function carriage(i){
    const z=j*2.38;
    if(j%2===0){
     for(const u of [-.82,.82]){
-     side(2.29,z+u,.99,1.44,0xfae1b6,1,.03);
+     side(2.29,z+u,.99,1.44,0xc4a77d,1,.03);
      side(2.26,z+u,.94,.028,steel,2,.064);
      side(1.91,z+u,.24,1.43,0x263346,5,.067);
-     if((j+i)%3)oval(1.508*x,2.08,z+u+.19,.025,.33,.23,0x151e2c);
+     // Stanchions, hanging grips and passengers silhouetted against the cabin.
+     side(2.73,z+u,.04,1.41,steel,2,.069);
+     for(const o of [-.44,.34]){
+      side(2.65,z+u+o,.16,.018,dark,5,.075);
+      side(2.56,z+u+o,.027,.092,dark,5,.075)
+     }
+     const n=i*27+j*3+(u<0?11:0),q=z+u+.31*Math.sin(n);
+     if(n%4){
+      const y=2.24+.14*Math.cos(n*4);
+      oval(1.53*x,y,q,.034,.14,.106,0x1a2536);
+      oval(1.53*x,y-.211,q,.047,.276,.322,0x1d283a);
+      side(y-.14,q,.12,.105,0x1b2637,5,.097);
+     }
     }
    }else{
     side(1.99,z,2.55,1.58,dark,7,.06);
@@ -45,10 +72,18 @@ function carriage(i){
      side(1.98,z+n,2.5,.75,0xaebcc7,2,.087);
      side(2.26,z+n,.97,.55,0x283844,7,.12);
      side(1.25,z+n,.54,.75,navy,5,.12);
+     side(1.59,z+n,.07,.75,cyan,5,.122);
+     side(1.76,z+n,.039,.56,0xe88539,5,.128);
+     side(2.29,z+n,.78,.465,0x655849,7,.13);
+     side(2.65,z+n,.032,.455,0xffe5c8,1,.14);
     }
    }
   }
+  s.sign('BLOK M',x*1.485,3.048,4.76,1.58,.238,'#111720','#ffbf52',x*Math.PI/2);
+  s.sign('0'+(6-i),x*1.485,2.68,8.89,.32,.24,'#16345a','#ffffff',x*Math.PI/2);
   for(let a of [-1,1]){
+   side(2.32,a*8.93,.5,.53,0x1d3347,7,.039);
+   side(2.15,a*9.57,2.79,.055,steel,2,.057);
    box(x*.96,.38,a*6.82,.36,.51,2.8,dark);
    for(let z of [5.93,7.71])cyl(x*.535,.4,a*z,.38,.23,0x1b2332,2,0,Math.PI/2);
   }
@@ -76,7 +111,7 @@ function carriage(i){
    beam([k*.45,2.04,b+.19],[k*.034,2.68,b+.19],.012,steel);
    cap(k*1.386,2.53,.092,.054,1.44,.068,white);
   }
-  s.sign('LEBAK BULUS',0,3.16,b+.124,1.37,.199,'#070c13','#ffb94b');
+  s.sign('BLOK M',0,3.16,b+.124,1.42,.237,'#070c13','#ffb94b');
   s.sign('06',-.99,3.14,b+.125,.235,.146,'#0e1420','#fcdd82');
   oval(0,2.46,b+.25,.132,.132,.132,0xffca00,1)
  }
@@ -88,12 +123,13 @@ export function southbound(data){
  for(const [h,f] of data.melawai.buildings){
   const pts=f.map(([x,z])=>[-x-74.83,-z-710.97]);
   const [a,b]=pts[0];
-  if(b>0||Math.abs(a)>760||Math.abs(a-p(-b).x)<19)continue;
+  if(b>0||Math.abs(a)>760||pts.some(([x,z])=>Math.abs(x-p(-z).x)<22))continue;
   s.poly(pts,h||5+Math.floor(rand()*4)*3.2)
  }
  for(let j=0;j<160;j++){
    const a=rand()*6.28,r=305+rand()*310,h=18+rand()**2*130;
-   box(Math.sin(a)*r,h/2,-620+Math.cos(a)*r,19+rand()*26,h,27,0x222c42,8)
+   const x=Math.sin(a)*r,z=-620+Math.cos(a)*r,w=19+rand()*26;
+   if(Math.abs(x-p(-z).x)>45)box(x,h/2,z,w,h,27,0x222c42,8)
  }
  for(let m=160;m<912;m+=4){
   const base=p(m),axis=right(m),yaw=Math.atan2(-axis.z,axis.x);
@@ -112,6 +148,34 @@ export function southbound(data){
     for(let k of [-.5335,.5335])b(x+k,14.125,.093,.127,4.09,0xb6b8bf,2);
     for(let j=-3;j<=3;j++)b(x,14.041,1.99,.085,.167,0x6b6a69,5,j*.57);
     b(x,19.29,.024,.019,4.055,0x101620);
+  }
+  // Lit edges along the avenue. Leave the mouth of the cross street clear.
+  if(m===468){
+    // A continuous sightline under the bank into Melawai.
+    b(73,.065,117,.09,15,0x293143,9);
+    for(let j=0;j<15;j++){
+      const x=20+7.5*j;
+      b(x,.125,3.95,.038,.085,0xe9ce91);
+      for(let side of [-1,1]){
+        const h=8+Math.sin(j*7+side)*3;
+        b(x,h/2,7.49,h,10,0x363440,8,12.3*side);
+        b(x,3.95,7.5,.26,.83,0x252031,5,7*side);
+        b(x,4.58,5.96,.57,.24,j%3===0?0xff4d27:0xffbc63,1,7*side);
+        for(let z of [-2.45,0,2.45])b(x+z,2.06,2,2.19,.23,0xac693d,1,7.25*side);
+        b(x,3.51,5.81,.13,.36,0xff6d23,1,6.59*side)
+      }
+    }
+  }
+  if(m%8===0 && m<540){
+    for(const side of [-1,1]){
+      if(side===1&&m>452&&m<484)continue;
+      const edge=side>0?22:-18;
+      const height=7+2.7*((m/8)%3);
+      b(edge,height*.5,7,height,7.94,0x332a29,8);
+      b(edge-side*3.73,3.65,.66,.26,7.96,0x2a273b);
+      b(edge-side*3.58,3.31,.14,.34,6.3,m%16?0xee6e3b:0xffc780,1);
+      for(let k of [-2.5,0,2.5])b(edge-side*3.55,1.58,.12,1.84,2.17,k?0x6a5341:0x332e39,7,k)
+    }
   }
   if(m%24===0){
     b(2.3,6.5,2.48,13,2.54,steel);b(-2.4,17.15,.17,6.34,.19,steel,2);

@@ -10,7 +10,7 @@ A yellow light moves across Jakarta. Look for it in the rain under the lanterns 
 
 The voice sheet has a continuous reading and 21 individual cues. It copies text to the clipboard. Use the start times to align a new voice with each shot.
 
-**Night Search** is a 62.3-second, real-time WebGL interpretation of the supplied *Jakarta, rebuilt in code* film. The scenes run in the browser. The site includes a new stereo mix using music and ambience separated from the supplied reference. The original film, isolated tracks and dry voice recording stay outside the repository. The people, light trail, laptop route diagram and instrument readings are fictional. Cuts compress distance and time. The sequence includes fast camera movement and flashes of light. [Skip straight to the atlas](https://demonfirx.github.io/seven-wonders-indonesia/#monas).
+**Night Search** is a 62.3-second interpretation of the supplied *Jakarta, rebuilt in code* film. The opening streams a render of our Three.js scenes, with a dedicated portrait camera and a lighter encode for slower connections. The atlas and individual frame inspections render interactively in WebGL. The site includes a new stereo mix using music and ambience separated from the supplied reference. The original film, isolated tracks and dry voice recording stay outside the repository. The people, light trail, laptop route diagram and instrument readings are fictional. Cuts compress distance and time. The sequence includes fast camera movement and flashes of light. [Skip straight to the atlas](https://demonfirx.github.io/seven-wonders-indonesia/#monas).
 
 The atlas features Monas, Borobudur, Prambanan, Toraja, Lake Toba, Padar and Kelimutu. These are our seven picks.
 
@@ -28,12 +28,23 @@ The story has its own sets. Four OpenStreetMap extracts supply detailed footprin
 
 ### Jakarta camera and character revision
 
-The cut follows the last car through the curve toward Blok M. Its rear windows carry the gold signal through the spoken cue. A low camera follows a pedestrian's eyeline to the pavement. The glass, carriage, square and studio use separate camera setups. The simulated Phase 2A section shows a plan. Gambir is a separate atlas scene.
+[Follow the MRT into Blok M](https://demonfirx.github.io/seven-wonders-indonesia/?at=5). The camera dives from Sudirman to track level, closes from roughly 95 m behind the last car to 4 m, then passes its windows and banks into Melawai. The gold signal holds through the approach. The display reads BLOK M as a story cue for the next stop on the [MRT line](https://www.jakartamrt.co.id/id/tarif-mrt-jakarta). A low camera follows a pedestrian's eyeline to the pavement. The glass, carriage, square and studio use separate camera setups. The simulated Phase 2A section shows a plan. Gambir is a separate atlas scene.
 
 - The centreline in `corridor.json` is a section of [OSM way 898547116](https://www.openstreetmap.org/way/898547116) © OpenStreetMap contributors under [ODbL 1.0](https://www.openstreetmap.org/copyright). The origin is −6.2387703, 106.7984239 with local west and north axes. The train is an illustration informed by [Nippon Sharyo](https://www.n-sharyo.co.jp/business/tetsudo/pages/zmrtj.htm). Bridge height, operating speed, lamp positions, routes on the laptop and precise camera metadata are storytelling choices.
 - The [MakeHuman base mesh](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) supplies the head and neck in `portrait.js`, cropped, rescaled and triangulated. The mesh is [CC0](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md) courtesy of Data Collection AB, Joel Palmius and Jonas Hauquier. The cast is fictional. Hair, gestures, clothing, transport interiors and the desk hand are custom geometry. Run `python planning/flight/make_hand.py` to regenerate the hand surface with NumPy and scikit-image.
-- Run `node tests/chase.cjs` with the local build served on port 5782. It samples the actual WebGL pixels at the rear window in two aspect ratios across frames 219–262.
-- For a local 1080p copy, serve `docs/` on that port, run `node planning/flight/render-film.cjs` and mux the resulting stream with `ffmpeg -r 30 -i build/Jakarta-Night-Search-R04.h264 -i docs/flight/radio.mp3 -c:v copy -c:a aac -b:a 256k -movflags +faststart build/Jakarta-Night-Search-R04.mp4`. No exported movie is sent to the browser.
+- Run `node tests/chase.cjs` with the local build served on port 5782. It checks 85 frames in each orientation for closing distance, the gold marker at the moving window, side clearance and the turn.
+- To render the streaming versions, serve the current build at that address and run the following from the repository root with Chrome, Node and FFmpeg available.
+
+```sh
+node planning/flight/render-film.cjs
+node planning/flight/render-film.cjs --portrait
+node planning/flight/encode.cjs
+node planning/flight/preview.cjs
+```
+
+- For the local 1080p master with embedded credit, run `node planning/flight/render-film.cjs --master` followed by `ffmpeg -r 30 -i build/Jakarta-Night-Search-R05-master.h264 -i docs/flight/radio.mp3 -c:v copy -c:a aac -b:a 256k -movflags +faststart build/Jakarta-Night-Search-R05.mp4`.
+- The native player loads one MP4 with a synchronized audio track. The gallery opens independently of the movie. The interactive atlas loads its renderer on demand and uses a worker with OffscreenCanvas where supported. A bounded cache holds two or three recent models. The matching aerial still covers cold loads. Scan remains an explicit camera action.
+- Set `ATLAS_URL` to a server with HTTP byte ranges, including the trailing slash. Run `node tests/smooth.cjs` to measure time to first video frame, dropped frames, model readiness and fast destination switches on desktop and portrait viewports.
 
 ### Scene and audio sources
 

@@ -3,11 +3,43 @@ const sub = (a, b) => a.map((x, i) => x - b[i]), dot = (a, b) => a[0]*b[0] + a[1
 document.querySelectorAll('.stage').forEach(stage => {
   const d = JSON.parse(stage.querySelector('script').textContent), o = d.orbit, n = o.n, canvas = stage.querySelector('canvas'), ctx = canvas.getContext('2d'), svg = stage.querySelector('svg'), sw = document.querySelector('.sw'), pics = Array(n); let at = 0, pos = 0, show = true, started = false;
   const url = i => `${d.path}orbit_${String(i).padStart(2, '0')}.webp`;
-  const load = i => new Promise(done => { if (pics[i]) return done(); const im = new Image(); im.onload = () => { pics[i] = im; if (i === at) draw(); done(); }; im.onerror = done; im.src = url(i); });
-  async function all() { if (started) return; started = true; await load(0); const order = []; for (const s of [8, 4, 2, 1]) for (let i = 0; i < n; i += s) if (!order.includes(i)) order.push(i); let k = 0; await Promise.all(Array.from({ length: 5 }, async () => { while (k < order.length) await load(order[k++]); })); stage.dataset.ready = '1'; }
+  // Decode off the drawing path, promote the requested angle and coalesce pointer events.
+  const pending = new Map();
+  let paint = 0, last = '';
+  function redraw() {
+    if (!paint) paint = requestAnimationFrame(() => { paint = 0; draw(); });
+  }
+  function load(i, prioritize = false) {
+    if (pics[i]) return Promise.resolve();
+    if (pending.has(i)) return pending.get(i);
+    const im = new Image();
+    im.decoding = 'async'; im.fetchPriority = prioritize ? 'high' : 'low'; im.src = url(i);
+    const ready = im.decode().then(() => {
+      pics[i] = im;
+      if (nearest(at) === i) redraw();
+    }).catch(() => {}).finally(() => pending.delete(i));
+    pending.set(i, ready);
+    return ready;
+  }
+  async function all() {
+    if (started) return;
+    started = true;
+    await load(0, true);
+    const order = new Set();
+    for (const step of [8,4,2,1]) for (let i=0; i<n; i+=step) order.add(i);
+    const remaining = order.values();
+    await Promise.all(Array.from({length: 3}, async () => {
+      for (const i of remaining) await load(i);
+    }));
+    stage.dataset.ready = '1';
+  }
   function nearest(i) { for (let s = 0; s <= n/2; s++) for (const j of [(i+s)%n, (i-s+n)%n]) if (pics[j]) return j; return -1; }
   function draw() {
-    const w = stage.clientWidth, h = stage.clientHeight, r = Math.min(devicePixelRatio || 1, 2); if (canvas.width !== Math.round(w*r)) { canvas.width = Math.round(w*r); canvas.height = Math.round(h*r); }
+    const w = stage.clientWidth, h = stage.clientHeight, r = Math.min(devicePixelRatio || 1, 2, Math.max(1, 1120/w));
+    const current = [nearest(at),w,h,r,show].join('/');
+    if (current === last) return;
+    last = current;
+    if (canvas.width !== Math.round(w*r) || canvas.height !== Math.round(h*r)) { canvas.width = Math.round(w*r); canvas.height = Math.round(h*r); }
     const j = nearest(at); if (j < 0) return; const im = pics[j], k = Math.max(canvas.width/im.width, canvas.height/im.height), W = im.width*k, H = im.height*k; ctx.drawImage(im, (canvas.width-W)/2, (canvas.height-H)/2, W, H); lines(j, w, h);
   }
   function lines(i, w, h) {
@@ -20,11 +52,11 @@ document.querySelectorAll('.stage').forEach(stage => {
       out += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>` + (l.b ? [p, q].map(m => `<line x1="${m[0]-nx}" y1="${m[1]-ny}" x2="${m[0]+nx}" y2="${m[1]+ny}"/>`).join('') : '') + (Math.abs(y+14-c[1]) > 20 ? `<line x1="${c[0]}" y1="${c[1]}" x2="${x+tw/2}" y2="${y+14}"/>` : '') ; tags += `<rect x="${x}" y="${y}" width="${tw}" height="28"/><text x="${x+tw/2}" y="${y+19.5}" text-anchor="middle">${l.text}</text>`;
     } svg.innerHTML = `<g class="under">${out}</g>${out}${tags}`;
   }
-  const go = p => { pos = ((p % n)+n) % n; at = Math.round(pos) % n; stage.setAttribute('aria-valuenow', Math.round(at*360/n)); stage.setAttribute('aria-valuetext', Math.round(at*360/n)+' degrees'); all(); draw(); };
+  const go = p => { pos = ((p % n)+n) % n; at = Math.round(pos) % n; stage.setAttribute('aria-valuenow', Math.round(at*360/n)); stage.setAttribute('aria-valuetext', Math.round(at*360/n)+' degrees'); all(); load(at, true); redraw(); };
   let x0 = null, p0; stage.addEventListener('pointerdown', e => { x0 = e.clientX; p0 = pos; stage.setPointerCapture(e.pointerId); }); stage.addEventListener('pointermove', e => { if (x0 !== null) go(p0 + (e.clientX-x0)/stage.clientWidth*n*.75); }); for (const k of ['pointerup', 'pointercancel']) stage.addEventListener(k, () => { x0 = null; });
   stage.addEventListener('keydown', e => { const s = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1, PageDown: -6, PageUp: 6 }[e.key]; if (s) { e.preventDefault(); go(at+s); } else if (e.key === 'Home') { e.preventDefault(); go(0); } });
   sw.addEventListener('click', () => { show = !show; sw.setAttribute('aria-checked', show); draw(); });
-  new IntersectionObserver((e, ob) => { if (e[0].isIntersecting) { ob.disconnect(); all(); } }, { rootMargin: '500px' }).observe(stage); new ResizeObserver(draw).observe(stage); document.fonts?.ready.then(draw);
+  new IntersectionObserver((e, ob) => { if (e[0].isIntersecting) { ob.disconnect(); all(); } }, { rootMargin: '500px' }).observe(stage); new ResizeObserver(redraw).observe(stage); document.fonts?.ready.then(draw);
 });
 // large pictures
 const box = document.querySelector('dialog'); if (box) {

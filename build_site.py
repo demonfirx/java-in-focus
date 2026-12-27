@@ -68,13 +68,16 @@ im = Image.open(OUT/"img/borobudur/hero.webp").convert("RGB"); k = im.width*630/
 src = R / "planning"
 (OUT / "flight/models").mkdir(parents=True, exist_ok=True)
 for file in ("index.html", "peta.html", "peta.css", "peta.js", "places.js",
-             "flight/survey.css", "flight/survey.js", "flight/overlay.js",
+             "flight/player.js", "flight/survey.css", "flight/survey.js", "flight/overlay.js", "flight/explore.js",
              "flight/THREE-LICENSE.txt"):
     source, destination = src / file, OUT / file
-    if not source.exists() and file in ("flight/survey.js", "flight/overlay.js") and destination.exists():
+    if not source.exists() and file in ("flight/survey.js", "flight/overlay.js", "flight/explore.js") and destination.exists():
         continue  # A checkout comes with the published bundles.
     content = source.read_text(encoding="utf-8-sig")
     content = content.replace("../../docs/", "../").replace("../docs/", "./")
+    if file == "flight/explore.js":
+        # Three.js bundles GLSL shader strings with trailing tabs.
+        content = "\n".join(line.rstrip() for line in content.split("\n"))
     destination.write_text(content, encoding="utf8")
 shutil.copyfile(src/"flight/radio.mp3", OUT/"flight/radio.mp3")
 for slug in IDS:

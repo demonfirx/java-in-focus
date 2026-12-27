@@ -40,7 +40,7 @@ function boxes(){
  return {box,make};
 }
 function label(text){
- const b=document.createElement('canvas');b.width=512;b.height=100;
+ const b=typeof document==='undefined'?new OffscreenCanvas(512,100):document.createElement('canvas');b.width=512;b.height=100;
  const c=b.getContext('2d');c.fillStyle='#073939';c.fillRect(0,0,512,100);
  c.fillStyle='#f5eed5';c.fillRect(0,92,512,4);c.font='bold 59px Arial';c.textAlign='center';c.fillText(text,256,72);
  const texture=new T.CanvasTexture(b);texture.colorSpace=T.SRGBColorSpace;
@@ -124,7 +124,7 @@ function station(group){
    }
  }
  // Anonymous waiting passengers at a range of heights.
- const passengers=stage('Gambir');
+ const passengers=stage('Gambir'),templates=[];
  const palette=[0x256b74,0xe69c59,0xb8aaa0,0x37394b,0x925250];
  // The atlas uses +Z up, the film uses +Y up. Convert the batched
  // anatomy once and bake vertex colour into the atlas' daylight pass.
@@ -136,7 +136,15 @@ function station(group){
      box(q.x,q.y,q.z,w,l,h,c,a)
    };
    const o=local(p,a,x,0,1.04);
-   passenger(passengers,o.x,-o.y,a+(i>=24?-1:1)*1.45,{shirt:palette[i%5],size:.91+.021*(i%6)});
+   const heading=a+(i>=24?-1:1)*1.45;
+   if(i<6){
+     passenger(passengers,o.x,-o.y,heading,{shirt:palette[i%5],size:.91+.021*(i%6)});
+     templates.push(passengers.world.children.at(-1))
+   }else{
+     const actor=templates[(i+Math.floor(i/6))%6].clone();
+     actor.position.set(o.x,0,-o.y);actor.rotation.y=heading;
+     passengers.world.add(actor)
+   }
    if(i%3===0){
      bag(.49,.32,.36,.22,.62,0x77553e);bag(.49,.8,.045,.04,.43,steel)
    }
@@ -146,6 +154,7 @@ function station(group){
  const fabric=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  people.traverse(obj=>{
    if(!obj.geometry)return;
+   obj.material=fabric;if(obj.geometry.attributes.color)return;
    const g=obj.geometry,n=g.attributes.normal,v=g.attributes.tint;
    const color=new Float32Array(n.count*3);
    for(let j=0;j<n.count;j++){
@@ -154,7 +163,8 @@ function station(group){
    }
    g.setAttribute('color',new T.BufferAttribute(color,3));obj.material=fabric;
  });
- group.add(people,make());return hub;
+ people.visible=false;
+ group.add(people,make());return {hub,people};
 }
 function engine(){
  const {box,make}=boxes();
@@ -233,8 +243,9 @@ function coaches(group){
  return cars;
 }
 export function gambir(){
- const group=new T.Group(),hub=station(group),cars=coaches(group);
+ const group=new T.Group(),{hub,people}=station(group),cars=coaches(group);
  const set=(time,view)=>{
+   people.visible=!!view;
    const pathLength=length-245;
    const s=(hub-88+time*13)%pathLength+116;
    const head=s;

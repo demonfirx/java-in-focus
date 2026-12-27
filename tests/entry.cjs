@@ -10,40 +10,41 @@ assert.ok(base?.endsWith('/'),'Set ATLAS_URL to the site root');
     const errors=[];
     p.on('pageerror',error=>errors.push(error.message));
     await p.addInitScript(()=>{
-      window.Audio=class extends Audio{
-        constructor(...args){super(...args);window.testAudio=this}
-        play(){
-          if(!navigator.userActivation.hasBeenActive)return Promise.reject(new DOMException('Blocked','NotAllowedError'));
-          return super.play()
-        }
+      let touched=false;
+      window.addEventListener('pointerdown',()=>{touched=true},{once:true});
+      const play=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(){
+        if(!this.muted&&!touched)return Promise.reject(new DOMException('Blocked','NotAllowedError'));
+        return play.call(this)
       };
+      Object.defineProperty(window,'testAudio',{get:()=>document.querySelector('#night')});
     });
     await p.goto(base+'?at=0&mix=elowen-01&v=scan-06',{waitUntil:'domcontentloaded'});
-    await p.waitForFunction(()=>Number(document.querySelector('#storyHUD').dataset.frame)>10&&testAudio.readyState>=2);
+    await p.waitForFunction(()=>testAudio.currentTime>.34&&testAudio.readyState>=2);
     assert.equal(await p.locator('#soundGate').count(),0);
-    assert.equal(await p.evaluate(()=>testAudio.paused),true);
+    assert.equal(await p.evaluate(()=>testAudio.muted&&!testAudio.paused),true);
     if(process.env.SOUND_CAPTURE)await p.screenshot({path:process.env.SOUND_CAPTURE+'-phone.jpg'});
     for(const [width,height] of [[320,568],[844,390],[375,812]]){
       await p.setViewportSize({width,height});
       const b=await p.locator('#filmVolume').boundingBox();
       assert.ok(b.x>0&&b.x+b.width<=width&&b.y>0&&b.y+b.height<=height);
     }
-    const frame=await p.evaluate(()=>Number(document.querySelector('#storyHUD').dataset.frame));
+    const frame=await p.evaluate(()=>testAudio.currentTime*30);
     await p.touchscreen.tap(145,340);
-    await p.waitForFunction(f=>!testAudio.paused&&testAudio.currentTime>=f/30,frame);
+    await p.waitForFunction(f=>!testAudio.paused&&!testAudio.muted&&testAudio.currentTime>=f/30,frame);
     await p.tap('#radio');
-    await p.waitForFunction(()=>testAudio.paused);
-    const f=await p.locator('#storyHUD').getAttribute('data-frame');
-    await p.waitForFunction(f=>Number(document.querySelector('#storyHUD').dataset.frame)>Number(f)+10,f);
+    await p.waitForFunction(()=>testAudio.muted&&!testAudio.paused);
+    const f=await p.evaluate(()=>testAudio.currentTime*30);
+    await p.waitForFunction(f=>testAudio.currentTime*30>Number(f)+10,f);
     await p.touchscreen.tap(170,330);
-    assert.equal(await p.evaluate(()=>testAudio.paused),true,'respect manual mute');
+    assert.equal(await p.evaluate(()=>testAudio.muted&&!testAudio.paused),true,'respect manual mute');
     await p.tap('#volume');
-    await p.waitForFunction(()=>!testAudio.paused&&testAudio.volume>.43&&testAudio.volume<.57);
+    await p.waitForFunction(()=>!testAudio.paused&&!testAudio.muted&&testAudio.volume>.43&&testAudio.volume<.57);
     await p.tap('#skip');
     await p.locator('[data-site=monas][aria-current=true]').waitFor({state:'attached'});
     assert.equal(await p.locator('#filmVolume').isVisible(),false);
     await p.tap('#storyLink');
-    await p.waitForFunction(()=>!testAudio.paused&&testAudio.currentTime>.6&&testAudio.volume<.57);
+    await p.waitForFunction(()=>!testAudio.paused&&!testAudio.muted&&testAudio.currentTime>.6&&testAudio.volume<.57);
     assert.deepEqual(errors,[]);
     console.log('PASS mobile autoplay fallback, manual mute, touch volume and replay');
   }finally{await browser.close()}

@@ -242,7 +242,7 @@ function dot(X,Y,px,opacity,t){
      const top=padY+(small?57:Math.max(57,63*S));
      const alt=k>4&&k<10?a[6]:camera.position.y;
      ctx.save();ctx.globalAlpha=fade((t-2.43)*3.38)*(t>57.9?1:(1-fade((t-52.14)/1.42)));
-     if(audioPanel.hidden)logo(padX,padY+(small?15:21*S),small?20:28*S);
+     if(audioPanel.hidden&&!window.webMaster)logo(padX,padY+(small?15:21*S),small?20:28*S);
      if(!small)corners(22*S,18*S,w-44*S,h-60*S,22*S,'#e9e8ed99',1.1*S);
      type(a[1],padX,top,small?Math.min(18,w*.048):24*S,cold,'left',860,-.033,small?w*.62:w*.33);
      const sub=a[2]||(small?'BUNDARAN HI':count.toLocaleString('en-US')+' BUILDINGS, REAL MAP DATA');

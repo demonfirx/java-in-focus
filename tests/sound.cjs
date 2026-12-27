@@ -8,21 +8,23 @@ const version=require('node:fs').readFileSync('planning/index.html','utf8').matc
   const p=await b.newPage({viewport:{width:1280,height:720}});
   p.setDefaultTimeout(30000);
   const errors=[], requests=[];
-  p.on('request',req=>{if(req.url().includes('radio.mp3'))requests.push(req.url())});
+  p.on('request',req=>{if(req.url().includes('.mp4'))requests.push(req.url())});
   p.on('console',m=>{if(/VALIDATE_STATUS|Shader Error/.test(m.text()))errors.push(m.text().slice(0,120))});p.on('pageerror',err=>errors.push(err.message));
   await p.addInitScript(()=>{
-    window.Audio=class extends Audio{constructor(...args){super(...args);window.testAudio=this}};
+    Object.defineProperty(window,'testAudio',{get:()=>document.querySelector('#night')});
+    const decoded=(_,f)=>{window.displayTime=f.mediaTime;testAudio.requestVideoFrameCallback(decoded)};
+    document.addEventListener('DOMContentLoaded',()=>testAudio?.requestVideoFrameCallback(decoded));
   });
   await p.goto(base+'?at=0&mix='+version,{waitUntil:'domcontentloaded'});
-  await p.waitForFunction(()=>Number(document.querySelector('#storyHUD').dataset.frame)>1&&!window.testAudio.paused&&window.testAudio?.readyState>=2&&testAudio.seekable.length&&testAudio.seekable.end(0)>61);
+  await p.waitForFunction(()=>window.displayTime>.01&&!window.testAudio.paused&&window.testAudio?.readyState>=2&&testAudio.seekable.length&&testAudio.seekable.end(0)>61);
   const src=await p.evaluate(()=>[testAudio.src,testAudio.duration,testAudio.paused]);
   console.log('Sound ready',src[0].startsWith('blob:')?'cached':'stream',src[1]);
-  assert.ok(requests.some(url=>url.includes('radio.mp3?mix='+version)));assert.ok(Math.abs(src[1]-62.30)<.065);assert.equal(src[2],false);
+  assert.ok(requests.some(url=>/jakarta-r05-wide(-lite)?\.mp4/.test(url)));assert.ok(Math.abs(src[1]-62.30)<.065);assert.equal(src[2],false);
   assert.equal(await p.locator('#soundGate').count(),0);
   const capture=async seconds=>{
     const sample=await p.evaluate(async secs=>{
       if(testAudio.muted||testAudio.volume===0)throw Error('Muted media');
-      const stream=testAudio.captureStream();
+      const stream=new MediaStream(testAudio.captureStream().getAudioTracks());
       const recorder=new MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus'});
       const data=[];
       recorder.ondataavailable=e=>data.push(e.data);
@@ -52,8 +54,8 @@ const version=require('node:fs').readFileSync('planning/index.html','utf8').matc
   await p.waitForFunction(()=>!testAudio.paused && testAudio.currentTime>0);
   await capture(5);
   const sync=async t=>{
-   await p.waitForFunction(t=>testAudio.readyState>=2 && !testAudio.paused && !testAudio.seeking && !testAudio.error && testAudio.currentTime>t && Math.abs(testAudio.currentTime-Number(document.querySelector('#storyHUD').dataset.frame)/30)<.2,t);
-   const [voice,scene]=await p.evaluate(()=>[testAudio.currentTime,Number(document.querySelector('#storyHUD').dataset.frame)/30]);
+   await p.waitForFunction(t=>testAudio.readyState>=2 && !testAudio.paused && !testAudio.seeking && !testAudio.error && testAudio.currentTime>t && Math.abs(testAudio.currentTime-window.displayTime)<.2,t);
+   const [voice,scene]=await p.evaluate(()=>[testAudio.currentTime,window.displayTime]);
    console.log('audio/scene',voice.toFixed(2),scene.toFixed(2));
   };
   await sync(1.3);
@@ -66,8 +68,8 @@ const version=require('node:fs').readFileSync('planning/index.html','utf8').matc
   await p.locator('#volume').press('ArrowRight');
   assert.ok(Math.abs(await p.evaluate(()=>testAudio.volume)-vol-.01)<.0001);
   assert.ok(await p.evaluate(()=>testAudio.currentTime)-before<1.5,'volume key also sought');
-  await p.click('#radio');await p.waitForFunction(()=>testAudio.paused);
-  await p.click('#radio');await p.waitForFunction(()=>!testAudio.paused);
+  await p.click('#radio');await p.waitForFunction(()=>!testAudio.paused&&testAudio.muted);
+  await p.click('#radio');await p.waitForFunction(()=>!testAudio.paused&&!testAudio.muted);
   assert.ok(Math.abs(await p.evaluate(()=>testAudio.volume)-vol-.01)<.0001);
   await p.locator('#volume').press('End');
   assert.equal(await p.evaluate(()=>testAudio.volume),1);
@@ -76,7 +78,7 @@ const version=require('node:fs').readFileSync('planning/index.html','utf8').matc
    await p.click('#cutMenu');await p.locator('[data-cut]').nth(i).click();
    await sync(start+.65);if(i===6)await capture(3);
   }
-  await p.click('#radio');await p.waitForFunction(()=>testAudio.paused);
+  await p.click('#radio');await p.waitForFunction(()=>!testAudio.paused&&testAudio.muted);
   await p.click('#radio');await sync(54);
   await capture(6);await sync(60.8);
   await p.waitForFunction(()=>!document.body.classList.contains('screening')&&testAudio.paused);

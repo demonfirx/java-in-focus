@@ -47,6 +47,10 @@ function shot(t,tall=false){
    const d=Math.abs(t-cut);
    U.rush.value=Math.max(U.rush.value,.10*Math.exp(-d*d*74));
  }
+ // Bias motion streaks toward the frame edge, ease off to read the rear display.
+ if(t>4.6&&t<10.3)U.rush.value=Math.max(U.rush.value,key(
+   [4.6,0],[5.5,.32],[6.4,.56],[7.05,.27],[7.51,.06],[8.05,.06],
+   [8.28,.29],[8.77,.43],[9.2,.62],[9.7,.31],[10.3,0])[0]);
  if(k===0){
    if(t>57){
      cam=key([57.84,...bridge],[59.8,0,71,101,0,0,-3,43,0],[61.8,0,96,119,0,0,-4,45,0],[62.3,0,96,119,0,0,-4,45,0]);
@@ -57,13 +61,15 @@ function shot(t,tall=false){
      cam=key([0,0,2650,1810,0,0,208,61,0],[2.42,0,1015,682,0,0,107,60,0],
        [2.8,0,778,560,0,0,68,59,0],[3.1,0,624,461,0,0,41,58,0],
        [3.55,0,160,178,0,2,-4,51,0],[3.96,0,96,119,0,0,-4,45,0],
-       [4.97,0,58,90,0,2,0,39,0],[6.29,0,45,79,0,3,0,37,0]);
+       [4.55,0,67,52,0,18,-119,56,0],[5,-5,43,-136,-3,28,-501,62,-3],
+       [5.51,0,27,-404,0,23,-816,68,-6],[6.29,-4,68,-894,0,19,-1322,72,11]);
    }
  }else if(k===1){
-   cam=pursuit(t,tall);
+   cam=pursuit(t,tall,key);
  }else if(k===2){
    if(t<11.465){
-     cam=key([9.2,-.55,1.53,8.7,-1.14,1.43,-1,43,0],[10.45,-.37,1.50,7.28,-1.05,1.26,.4,39,0],[11.12,-.28,1.38,7,-.68,.87,1,37,0],[11.47,-.25,1.16,6.96,-.38,.48,1.25,36,0]);
+     cam=key([9.2,1,6.67,51,0,1.16,2,68,-15],[9.55,0,2.16,27,0,1.31,-5,64,-5],
+     [9.96,-.47,1.49,11.5,-1,1.52,-2,51,2],[10.45,-.37,1.50,7.28,-1.05,1.26,.4,39,0],[11.12,-.28,1.38,7,-.68,.87,1,37,0],[11.47,-.25,1.16,6.96,-.38,.48,1.25,36,0]);
    }else{
      cam=key([11.46,-.48,.32,4.17,-.47,.175,1.35,32,0],[12.29,-.32,.285,4.05,.01,.08,1.5,29,0],[13.13,-.15,.254,3.97,.24,.047,1.5,27,0],[15.67,-.11,.25,3.97,.25,.045,1.5,27,0]);
    }
@@ -154,7 +160,7 @@ void main(){
  }
  if(rush>.01){
    for(int i=1;i<12;i++){
-    c+=texture2D(img,coord-d*float(i)*rush*.0135).rgb;
+    c+=texture2D(img,coord-d*float(i)*rush*.0135*smoothstep(.085,.57,length(d))).rgb;
    }
    c/=12.;
  }
@@ -312,11 +318,6 @@ export function createFilm(renderer,enter,exit){
      camera.lookAt(lerp(cam[3],2.469,a),lerp(cam[4],2.39,a),lerp(cam[5],-14,a));
    }
    camera.fov=k===5&&camera.aspect<1?lerp(72,cam[6]*1.34,ease((t-30)/.6)):k===1?cam[6]:Math.min(108,cam[6]*(camera.aspect<1?(t>54&&t<57.84?1.31:1.34):1));camera.updateProjectionMatrix();
-   if(k===1){
-     camera.projectionMatrix.elements[8]+=.22;
-     camera.projectionMatrix.elements[9]+=.07;
-     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
-   }
    if(t>57.05&&t<57.84){
      // End with the screen at the exact fit distance, including portrait mode.
      U.rush.value*=1-ease((t-57.05)/.34);
