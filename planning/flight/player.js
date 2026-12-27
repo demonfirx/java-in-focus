@@ -4,8 +4,42 @@
  const base=document.currentScript.dataset.survey;
  const video=$('#night'),panel=$('#filmVolume'),radio=$('#radio'),slider=$('#volume'),menu=$('#filmMenu'),cuts=$('#chapters');
  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
- const connection=navigator.connection;
- const light=connection?.saveData||/2g|3g/.test(connection?.effectiveType)||connection?.downlink<5.5;
+ // Only use the explicit data saver preference. Network Information API estimates
+ // were pinning fast desktops to the lowest rendition for the entire film.
+ const saveData=!!navigator.connection?.saveData;
+ const quality=$('#quality'),mediaPath=new URL('../docs/flight/r06/',document.baseURI);
+ const hlsURL=new URL('../docs/flight/hls-light-1.7.5.js',document.baseURI);
+ let stream,library,session=0,position=0,fallback=false,sourceReady=false;
+ // build_site embeds the small VOD playlists and decoder headers in this
+ // entry point to skip three serial requests before the first media bytes.
+ const bootstrap=/*VOD*/{};
+ function localLoader(Hls){
+   return class extends Hls.DefaultConfig.loader{
+     load(ctx,config,callbacks){
+       const file=ctx.url.split('/').pop();
+       const text=bootstrap[file],init=ctx.frag?.sn==='initSegment';
+       if(!text||(!init&&!file.endsWith('.m3u8')))return super.load(ctx,config,callbacks);
+       this.context=ctx;
+       const stats=this.stats;
+       stats.loading.start=performance.now();
+       const data=init?Uint8Array.from(atob(text),c=>c.charCodeAt(0)).buffer:text;
+       if(init&&ctx.rangeEnd!==data.byteLength){
+         stats.loading.start=0;return super.load(ctx,config,callbacks)
+       }
+       queueMicrotask(()=>{
+         if(this.stats!==stats||stats.aborted)return;
+         stats.loaded=stats.total=init?data.byteLength:data.length;
+         stats.loading.first=stats.loading.end=performance.now();
+         callbacks.onSuccess({url:ctx.url,data,code:200},stats,ctx,null)
+       })
+     }
+   }
+ }
+ const options=['auto','1080','720','eco'];
+ if(options.includes(query.get('quality')))quality.value=query.get('quality');
+ function rendition(){
+   return {auto:-1,eco:0,'720':1,'1080':2}[quality.value]
+ }
  const atlas=document.currentScript.src.replace('player.js','explore.js');
  const slug=()=>location.hash.slice(1).split('?')[0];
  const destinations=['monas','borobudur','prambanan','toraja','toba','padar','kelimutu'];
@@ -44,9 +78,7 @@
    const url=new URL(location.href);url.searchParams.delete('at');
    if(!url.hash||url.hash==='#jakarta')url.hash='monas';
    history.replaceState(null,'',url);
-   if(light&&video.currentTime<50){
-     video.removeAttribute('src');video.load()
-   }
+   resetSource();
    if(!loaded)openAtlas();else window.atlasResume?.();
  }
  function reflect(){
@@ -59,7 +91,7 @@
    radio.setAttribute('aria-label',radio.title)
  }
  function play(){
-   if(!active||document.hidden)return;
+   if(!active||document.hidden||!sourceReady)return;
    const token=++version;
    video.play().catch(err=>{
      if(token!==version||!active||err.name==='AbortError')return;
@@ -84,16 +116,104 @@
    reflect();if(video.paused)play()
  }
  function seek(time){
-   video.currentTime=Math.min(62.26,Math.max(0,time));if(video.paused)play()
+   position=Math.min(62.26,Math.max(0,time));
+   if(video.readyState>=1)video.currentTime=position;
+   else if(stream){stream.stopLoad();stream.startLoad(position)}
+   if(video.paused)play()
+ }
+ function resetSource(){
+   session++;version++;sourceReady=false;
+   video.onloadeddata=video.onerror=null;
+   stream?.destroy();stream=null;
+   video.removeAttribute('src');video.load();
+   quality.parentElement.hidden=true;
+   quality.options[0].textContent='Auto';delete video.dataset.fps
+ }
+ function hlsLibrary(){
+   if(!library)library=new Promise(resolve=>{
+     const script=document.createElement('script');
+     script.src=hlsURL;script.fetchPriority='high';
+     script.onload=()=>resolve(window.Hls);script.onerror=()=>resolve(null);
+     document.head.appendChild(script)
+   });
+   return library
  }
  function source(at){
+   resetSource();
+   const token=session;
+   position=at;fallback=false;
    aspect=innerWidth<innerHeight?'tall':'wide';
-   const path='flight/jakarta-r05-'+aspect;
+   const path=mediaPath.href+aspect;
+   video.dataset.layout=aspect;
    video.poster=path+'.webp';
-   const next=new URL(path+(light?'-lite':'')+'.mp4',document.baseURI).href;
-   if(video.src!==next)video.src=next;
-   video.currentTime=at;
+   const current=()=>active&&token===session;
+   const direct=(nativeHls=false)=>{
+     if(!current())return;
+     fallback=!nativeHls;
+     const time=video.currentTime||position;
+     stream?.destroy();stream=null;
+     quality.parentElement.hidden=true;
+     const variant=['720p60-eco','720p60','1080p60'][rendition()]||(saveData?'720p60-eco':'1080p60');
+     video.src=path+(nativeHls?'.m3u8':'-'+variant+'.mp4');
+     if(time>0)video.currentTime=time;
+     sourceReady=true;
+     // Some devices only load video metadata following a play request.
+     setTimeout(()=>{if(current()&&video.readyState<2)play()},650)
+   };
+   video.onerror=()=>{if(current()){if(fallback)leave();else direct()}};
+   video.onloadeddata=()=>{
+     if(!current())return;
+     sourceReady=true;
+     if(position>0&&Math.abs(video.currentTime-position)>.20)video.currentTime=position;
+     requestAnimationFrame(()=>{if(current()&&video.paused)play()})
+   };
+   if(location.protocol==='file:'){direct();return}
+   if(video.canPlayType('application/vnd.apple.mpegurl')&&!window.MediaSource){
+     direct(true);return
+   }
+   hlsLibrary().then(Hls=>{
+     if(!current())return;
+     if(!Hls?.isSupported()){direct(!!video.canPlayType('application/vnd.apple.mpegurl'));return}
+     const first=rendition()>=0?rendition():saveData?0:2;
+     const h=stream=new Hls({
+       // A simple local dev server may ignore byte ranges. Hand that response
+       // to the native player instead of requesting the whole file per second.
+       xhrSetup(xhr,url){
+         if(!url.endsWith('.mp4'))return;
+         xhr.addEventListener('readystatechange',()=>{
+           if(xhr.readyState===2&&xhr.status===200&&current()&&stream===h){
+             queueMicrotask(()=>{if(current()&&stream===h)direct()})
+           }
+         })
+       },
+       loader:localLoader(Hls),startLevel:first,startPosition:position,testBandwidth:false,
+       lowLatencyMode:false,maxBufferLength:15,maxMaxBufferLength:22,backBufferLength:12,
+       abrEwmaDefaultEstimate:18000000,abrEwmaDefaultEstimateMax:22000000,
+       abrBandWidthFactor:.92,abrBandWidthUpFactor:.84,abrMaxWithRealBitrate:true,
+       capLevelOnFPSDrop:true,enableWorker:true
+     });
+     h.on(Hls.Events.MANIFEST_PARSED,()=>{
+       if(!current())return;
+       quality.parentElement.hidden=false;
+       if(rendition()>=0)h.loadLevel=rendition()
+     });
+     h.on(Hls.Events.LEVEL_SWITCHED,(_,e)=>{
+       if(!current())return;
+       const chosen=h.levels[e.level];
+       video.dataset.fps=String(chosen.frameRate);
+       const resolution=Math.min(chosen.width,chosen.height);
+       quality.options[0].textContent='Auto · '+resolution+'p · '+chosen.frameRate+' fps'
+     });
+     h.on(Hls.Events.ERROR,(_,error)=>{
+       if(current()&&stream===h&&error.fatal)direct()
+     });
+     h.attachMedia(video);h.loadSource(path+'.m3u8')
+   })
  }
+ quality.onchange=()=>{
+   // Apply a manual change at the next independently decodable GOP.
+   if(stream)stream.nextLevel=rendition();
+ };
  function start(at=0){
    if(active)return;
    active=true;
@@ -101,16 +221,7 @@
    $('#shots').hidden=true;$('#menu').setAttribute('aria-expanded','false');
    menu.hidden=panel.hidden=video.hidden=false;
    menu.classList.add('quiet');video.muted=manual;reflect();
-   source(at);
-   // Present frame zero before the media clock runs. On browsers that
-   // withhold preload until play(), fall through without a start screen.
-   if(video.readyState>=2)play();
-   else{
-     const ticket=version;
-     const ready=()=>{if(ticket===version&&active)play()};
-     video.addEventListener('loadeddata',()=>requestAnimationFrame(ready),{once:true});
-     setTimeout(ready,900)
-   }
+   source(at)
  }
  const film={get active(){return active},start,leave,tick(){}};
  window.atlasMovie=film;
@@ -129,18 +240,18 @@
  };
  video.onclick=()=>{if(!manual&&video.muted)choose(true);else if(video.paused)play()};
  video.onended=leave;
- video.onerror=()=>{if(active)leave()};
  video.addEventListener('playing',()=>{
    if(!active)return;
    if(!performance.getEntriesByName('film-playing').length)performance.mark('film-playing');
-   // Low priority hints only once the film has a playback buffer.
-   if(!light&&!loaded)setTimeout(()=>{
-     if(!active||loaded||video.readyState<3)return;
-     for(const href of [atlas,'flight/models/monas.js','flight/view-monas.webp']){
+   // Do not compete with the media segments for bandwidth.
+   if(!saveData&&!loaded)setTimeout(()=>{
+     const end=video.buffered.length&&video.buffered.end(video.buffered.length-1);
+     if(!active||loaded||end-video.currentTime<9)return;
+     for(const href of [atlas,'flight/view-monas.webp']){
        const link=document.createElement('link');
        link.rel='prefetch';link.href=href;link.fetchPriority='low';document.head.append(link)
      }
-   },2300)
+   },6500)
  },{once:true});
  document.addEventListener('visibilitychange',()=>{
    if(active){if(document.hidden){version++;video.pause()}else play()}
@@ -151,7 +262,7 @@
    clearTimeout(resize);
    resize=setTimeout(()=>{
      if(active&&(innerWidth<innerHeight?'tall':'wide')!==aspect){
-       version++;source(video.currentTime);play()
+       source(video.currentTime||position)
      }
    },280)
  });

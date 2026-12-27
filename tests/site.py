@@ -5,6 +5,12 @@ for f in D.rglob("*.html"):
     t = f.read_text(encoding="utf8"); refs = re.findall(r'(?:src|href|data-full|content)="([^"]+)"', t)+[u.split()[0] for s in re.findall(r'srcset="([^"]+)"', t) for u in s.split(",")]+re.findall(r"url\(([^)]+)\)", t)
     for s in re.findall(r'<script type="application/json">(.*?)</script>', t): d = json.loads(s); refs += [f"{d['path']}orbit_{i:02}.webp" for i in range(d["orbit"]["n"])]
     if f == D/"index.html":
+        refs += ["flight/hls-light-1.7.5.js", "flight/HLS-LICENSE.txt"]
+        for layout in ("wide","tall"):
+            refs += [f"flight/r06/{layout}.webp", f"flight/r06/{layout}.m3u8"]
+            for quality in ("1080p60","720p60","720p60-eco"):
+                refs += [f"flight/r06/{layout}-{quality}.{suffix}" for suffix in ("mp4", "m3u8")]
+
         refs += ["flight/models/"+p.parent.name+".js" for p in D.glob("*/index.html")]
     for r in refs:
         r = r.split("?", 1)[0] if "?" in r and not r.startswith(("data:", "https:", "http:")) else r

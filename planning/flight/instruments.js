@@ -36,7 +36,7 @@ export function createDisplay(seek,leave){
  const track=soundtrack();
  function size(){
    w=innerWidth;h=innerHeight;
-   const d=Math.min(2,devicePixelRatio);
+   const d=window.masterDPR||Math.min(2,devicePixelRatio);
    hud.width=w*d;hud.height=h*d;ctx.setTransform(d,0,0,d,0,0);
    small=w/h<1.13;
    S=Math.max(.63,Math.min(w/1280,h/720));

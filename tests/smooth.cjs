@@ -20,16 +20,18 @@ const base=process.env.ATLAS_URL||'http://127.0.0.1:5783/';
   await p.waitForFunction(()=>window.firstVideo>0&&document.querySelector('#night').currentTime>2);
   const stats=await p.evaluate(()=>{
     const v=document.querySelector('#night'),q=v.getVideoPlaybackQuality();
-    return {firstMs:window.firstVideo,dropped:q.droppedVideoFrames,decoded:q.totalVideoFrames,blocks,source:v.currentSrc.split('/').pop()}
+    return {firstMs:window.firstVideo,dropped:q.droppedVideoFrames,decoded:q.totalVideoFrames,blocks,source:v.dataset.layout,width:v.videoWidth,height:v.videoHeight,fps:v.dataset.fps}
   });
   console.log(tall?'portrait':'wide',JSON.stringify(stats));
   assert(!requests.some(r=>/survey\.js|explore\.js|models\/\w+\.js/.test(r)),'3D requested before film');
-  assert(stats.decoded>35);
+  assert(stats.decoded>90,'Expected a 60 fps stream');
+  assert(Math.min(stats.width,stats.height)>=720,'Expected at least HD');
+  assert.equal(stats.fps,'60');
   assert(stats.source.includes(tall?'tall':'wide'));
   if(process.env.SHOTS){
     await p.evaluate(()=>document.querySelector('#night').currentTime=7.88);
     await p.waitForFunction(()=>!document.querySelector('#night').seeking);
-    await p.screenshot({path:'build/r05/movie-'+tall+'.jpg'})
+    await p.screenshot({path:'build/r06/movie-'+tall+'.jpg'})
   }
   await p.evaluate(()=>{window.blocks=[];window.zero=performance.now();document.querySelector('#skip').click()});
   const ready=async slug=>{

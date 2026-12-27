@@ -46,7 +46,7 @@ const ease=x=>x*x*(3-2*x);
 function resize(){
  const w=innerWidth,h=innerHeight;
  const budget=createFilm?2250000:(matchMedia('(pointer:coarse)').matches?780000:1620000);
- const d=Math.min(devicePixelRatio,1.75,Math.sqrt(budget/(w*h)));
+ const d=window.masterDPR||Math.min(devicePixelRatio,1.75,Math.sqrt(budget/(w*h)));
  send({type:'resize',w,h,d});lastStatic=null;
 }
 function unpack(v){

@@ -10,14 +10,14 @@ A yellow light moves across Jakarta. Look for it in the rain under the lanterns 
 
 The voice sheet has a continuous reading and 21 individual cues. It copies text to the clipboard. Use the start times to align a new voice with each shot.
 
-**Night Search** is a 62.3-second interpretation of the supplied *Jakarta, rebuilt in code* film. The opening streams a render of our Three.js scenes, with a dedicated portrait camera and a lighter encode for slower connections. The atlas and individual frame inspections render interactively in WebGL. The site includes a new stereo mix using music and ambience separated from the supplied reference. The original film, isolated tracks and dry voice recording stay outside the repository. The people, light trail, laptop route diagram and instrument readings are fictional. Cuts compress distance and time. The sequence includes fast camera movement and flashes of light. [Skip straight to the atlas](https://demonfirx.github.io/seven-wonders-indonesia/#monas).
+**Night Search** is a 62.3-second interpretation of the supplied *Jakarta, rebuilt in code* film. The opening streams a render of our Three.js scenes, with a dedicated portrait camera and an adaptive HD stream. The atlas and individual frame inspections render interactively in WebGL. The site includes a new stereo mix using music and ambience separated from the supplied reference. The original film, isolated tracks and dry voice recording stay outside the repository. The people, light trail, laptop route diagram and instrument readings are fictional. Cuts compress distance and time. The sequence includes fast camera movement and flashes of light. [Skip straight to the atlas](https://demonfirx.github.io/seven-wonders-indonesia/#monas).
 
 The atlas features Monas, Borobudur, Prambanan, Toraja, Lake Toba, Padar and Kelimutu. These are our seven picks.
 
 ## Explore
 
 - Drag or use the arrow keys to orbit. Pinch, scroll or use + and − to zoom. Escape returns to the aerial view. Reduced motion skips camera flights and holds the train still.
-- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. The film starts immediately. If the browser blocks sound, tap the picture or the speaker beside **ODIE.** to enable the stereo mix at the current frame. Drag the slider or use its arrow keys to adjust volume. Muting and unmuting restores the last level. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
+- In the opening, **Scenes** jumps between locations. The left and right arrows move three seconds. The film starts automatically. The 1080p and 720p streams share the same 60 fps cadence. If the browser blocks sound, tap the picture or the speaker beside **ODIE.** to enable the stereo mix at the current frame. Drag the slider or use its arrow keys to adjust volume. Muting and unmuting restores the last level. **Explore atlas** or Escape takes you to the seven sites. **Night search** returns to the opening. Reduced motion starts directly in the atlas.
 - **Gambir +** in Jakarta includes the flame, railway, platform and carriage. **Views +** offers closer angles at the other six sites. **Share view** copies a camera link.
 - **Map** opens a searchable OpenStreetMap view. Search for Gambir and select its station marker to follow the train. Select a place and tilt into 3D. The six overlays are approximate. The Toraja model illustrates a village arrangement, so its regional map stays separate from the 3D model.
 - **Field notes** opens the CPU-rendered gallery, measurements and original sources. It also works without WebGL.
@@ -42,8 +42,8 @@ node planning/flight/encode.cjs
 node planning/flight/preview.cjs
 ```
 
-- For the local 1080p master with embedded credit, run `node planning/flight/render-film.cjs --master` followed by `ffmpeg -r 30 -i build/Jakarta-Night-Search-R05-master.h264 -i docs/flight/radio.mp3 -c:v copy -c:a aac -b:a 256k -movflags +faststart build/Jakarta-Night-Search-R05.mp4`.
-- The native player loads one MP4 with a synchronized audio track. The gallery opens independently of the movie. The interactive atlas loads its renderer on demand and uses a worker with OffscreenCanvas where supported. A bounded cache holds two or three recent models. The matching aerial still covers cold loads. Scan remains an explicit camera action.
+- For the local 1080p master with embedded credit, run `node planning/flight/render-film.cjs --master` followed by `ffmpeg -r 60 -i build/Jakarta-Night-Search-R06-master.h264 -i docs/flight/radio.mp3 -c:v copy -c:a aac -b:a 256k -movflags +faststart build/Jakarta-Night-Search-R06.mp4`.
+- The player streams H.264 and stereo AAC in one-second HLS byte ranges with a local copy of [hls.js](https://github.com/video-dev/hls.js) ([license](docs/flight/HLS-LICENSE.txt)). The same fragmented MP4 files support direct playback when adaptive streaming is unavailable. Auto starts at Full HD unless data saving is enabled and then follows measured transfer speed. Use **Scenes → Quality** or append `?quality=1080` for fixed 1080p60 on the adaptive player. The gallery opens independently of the movie. The interactive atlas loads its renderer on demand and uses a worker with OffscreenCanvas where supported. A bounded cache holds two or three recent models. The matching aerial still covers cold loads. Scan remains an explicit camera action.
 - Set `ATLAS_URL` to a server with HTTP byte ranges, including the trailing slash. Run `node tests/smooth.cjs` to measure time to first video frame, dropped frames, model readiness and fast destination switches on desktop and portrait viewports.
 
 ### Scene and audio sources
@@ -56,7 +56,7 @@ node planning/flight/preview.cjs
 - Run `node tests/jakarta.cjs` with `ATLAS_URL` set to the site root including the trailing slash to check the script, mobile layout and cinematic transitions.
 - `planning/flight/sweep.js` reconstructs visible positions from the WebGL depth buffer and camera lens. The amber front starts at Bundaran HI. The blue front sweeps the roofs and streets of Melawai. Counters use the mean vertex position of each mapped footprint in the active district.
 - Run `node tests/sweep.cjs` with the same `ATLAS_URL` to check the rendered opening and both scans in Chrome. Inspect [frame 84](https://demonfirx.github.io/seven-wonders-indonesia/?frame=84) for Bundaran HI and [frame 484](https://demonfirx.github.io/seven-wonders-indonesia/?frame=484) for Melawai.
-- For camera checks, use `?frame=390` for the 13-second mark at 30 fps, or `?at=12.9` to enter the moving scene. These are reference timestamps. Actual display frame rate depends on the browser.
+- The player renders 3,738 frames at 60 fps. The inspector retains the 30 fps reference timeline. For camera checks, use `?frame=390` for the 13-second mark at 30 fps, or `?at=12.9` to enter the moving scene. These are reference timestamps. Actual display frame rate depends on the browser.
 
 ### Rebuild or check the sound
 

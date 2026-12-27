@@ -203,3 +203,9 @@ body:not(.screening) #world{animation:arrive .46s ease-out}
 @media(max-aspect-ratio:1/1){.native #filmVolume{top:max(9px,env(safe-area-inset-top));left:8px;height:38px}}
 @media(max-width:440px){.native #filmVolume .volumeTrack{width:clamp(48px,calc(100vw - 300px),82px)}}
 @media(prefers-reduced-motion:reduce){#preview,#preview.show{transition:none}}
+
+#chapters .quality{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+  padding:6px 0 11px;border-bottom:1px solid #fff2;margin-bottom:4px;font-size:12px;font-weight:600}
+#quality{color-scheme:dark;background:#202024;border:1px solid #fff3;color:var(--hot);
+  font:inherit;padding:7px 8px;border-radius:5px;max-width:70%;cursor:pointer}
+#quality:focus-visible{outline:2px solid var(--hot)}

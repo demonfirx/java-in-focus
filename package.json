@@ -9,6 +9,7 @@
   "devDependencies": {
     "@fontsource-variable/montserrat": "^6.0.0",
     "esbuild": "0.25.12",
+    "hls.js": "1.7.5",
     "playwright-core": "1.66.1",
     "three": "0.181.2"
   }

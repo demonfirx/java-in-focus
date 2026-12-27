@@ -1,5 +1,5 @@
 """Put the website together from webpage/ and the rendered pictures. python build_site.py"""
-import base64, io, json, math, pathlib, shutil
+import base64, io, json, math, pathlib, re, shutil
 from html import escape as h
 from PIL import Image
 from webpage.content import W, S, REPO
@@ -75,6 +75,20 @@ for file in ("index.html", "peta.html", "peta.css", "peta.js", "places.js",
         continue  # A checkout comes with the published bundles.
     content = source.read_text(encoding="utf-8-sig")
     content = content.replace("../../docs/", "../").replace("../docs/", "./")
+    if file == "flight/player.js":
+        streams = OUT / "flight" / "r06"
+        boot = {}
+        for layout in ("wide", "tall"):
+            top = streams / (layout + ".m3u8")
+            boot[top.name] = top.read_text(encoding="ascii")
+            for name in re.findall(r"^([\w-]+\.m3u8)$", boot[top.name], re.M):
+                text = boot[name] = (streams / name).read_text(encoding="ascii")
+                init = re.search(r'#EXT-X-MAP:URI="([\w-]+\.mp4)",BYTERANGE="(\d+)@0"', text)
+                with (streams / init[1]).open("rb") as mp4:
+                    boot[init[1]] = base64.b64encode(mp4.read(int(init[2]))).decode("ascii")
+        if len(boot) != 14:
+            raise ValueError("Expected two master manifests with three renditions each")
+        content = content.replace("/*VOD*/{}", json.dumps(boot, separators=(",", ":")))
     if file == "flight/explore.js":
         # Small in-bundle stand-ins keep every switch independent of the network.
         previews = {}

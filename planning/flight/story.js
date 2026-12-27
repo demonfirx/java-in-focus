@@ -223,7 +223,7 @@ void main(){
  c=mix(max(c,vec3(0.)),pow(filmic,vec3(1./2.2)),.51);
  c=pow(c,vec3(.939));
  c*=1.056-.75*r*r;
- c+=.022*(h(gl_FragCoord.xy+vec2(sec,0.))-.5);
+ c+=.007*(h(gl_FragCoord.xy+vec2(sec,0.))-.5);
  gl_FragColor=vec4(c,1.);
 }`;
 export function createFilm(renderer,enter,exit){
@@ -286,9 +286,10 @@ export function createFilm(renderer,enter,exit){
  }
  function size(){
    const w=innerWidth,h=innerHeight;
-   const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(2073600/(w*h)));
+   // Offline mastering uses the actual drawing buffer, including the supersampled pass.
+   const scale=window.masterDPR||Math.min(devicePixelRatio,1.5,Math.sqrt(2073600/(w*h)));
    const x=Math.round(w*scale),y=Math.round(h*scale);
-   frameOut.setSize(x,y);mirror.setSize(Math.floor(x*.56),Math.floor(y*.56));U.res.value.set(x,y);
+   frameOut.setSize(x,y);mirror.setSize(Math.floor(x*(window.masterDPR?.85:.56)),Math.floor(y*(window.masterDPR?.85:.56)));U.res.value.set(x,y);
    camera.aspect=x/y;ui.size();hold=-1
  }
  function draw(t){

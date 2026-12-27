@@ -8,3 +8,10 @@ for(const [src,dest] of [['view','survey'],['geo','overlay'],['interactive','exp
   minify:true,bundle:true,legalComments:'inline',target:'es2021',
   banner:{js:'/* Includes Three.js under MIT, see THREE-LICENSE.txt. */'}
 });
+
+// Keep adaptive playback local. Load this library only on a film visit.
+const fs=require('node:fs');
+const hls=path.join(modules,'hls.js');
+const flight=path.resolve(__dirname,'../../docs/flight');
+fs.copyFileSync(path.join(hls,'dist/hls.light.min.js'),path.join(flight,'hls-light-1.7.5.js'));
+fs.copyFileSync(path.join(hls,'LICENSE'),path.join(flight,'HLS-LICENSE.txt'));
