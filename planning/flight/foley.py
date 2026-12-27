@@ -48,17 +48,20 @@ def effects(rate, n):
     for a,b,period in [(6.3,9.1,.37),(31.45,37.52,.286)]:
         dt = np.arange(round((b-a)*rate))/rate
         env = np.clip(np.minimum(dt,b-a-dt)*3,0,1)
-        pan = .78*np.tanh((dt-(b-a)*.53)*2.1)
+        pan = (-.17 if a < 10 else .036) + .035*np.sin(dt*3.7)
         add(a, env*(noise(47,215,len(dt))*.033 + noise(372,870,len(dt))*.008), pan)
         for tick in np.arange(a,b-.13,period):
             for delay in (0,.069):
-                p = -.52 if delay else .52
+                p = (-.21 if a < 10 else .06) + (.04 if delay else -.04)
                 hit(tick+delay, .042, 67, 378, 19, p)
                 hit(tick+delay, .012, 875, 2500, 46, p)
     for at,pan in ((28.70,-.58),(30.72,.59)):
         hit(at,.038,1600,7130,4.9,pan)
         hit(at+.115,.07,92,641,17,pan)
     # Reinforce the locator at the exact instants of the reference scanner.
+    for at in [10.68, 11.26, 11.91, 12.49, 13.08, 13.65]:
+        hit(at,.027,73,360,32,-.26)
+        hit(at+.03,.011,900,3300,21,-.22)
     # The first pair is reflected in a puddle. The carriage has its own beeps.
     for location in ("puddle","glass","carriage"):
         for i,at in enumerate(CUES[location]):

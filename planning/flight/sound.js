@@ -1,6 +1,6 @@
 // The camera starts immediately. Follow the audio clock once playback starts.
 const $=s=>document.querySelector(s);
-const trackURL='flight/radio.mp3?mix=scan-06';
+const trackURL='flight/radio.mp3?mix=night-04';
 
 export function soundtrack(){
  const audio=new Audio(),radio=$('#radio'),bar=$('#filmMenu');

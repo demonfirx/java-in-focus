@@ -33,7 +33,7 @@ export function station(){
      }
      if(i%2===0){
        sign(k>0?'Bundaran HI    ↑':'Lebak Bulus    ↑',5.211*k,2.899,z,2.47,.256,'#142f62','#e0ebfc',-k*Math.PI/2);
-       sign('Istora',k*.668,1.92,z,1.04,.242,'#0c2f62','#f1f8ff',k*Math.PI/2);
+       sign('Istora Mandiri',k*.668,1.92,z,1.04,.242,'#0c2f62','#f1f8ff',k*Math.PI/2);
      }
      put(4.78,.021,0,.288,.04,6.01,yellow);
      for(let n=-3;n<3;n++)put(4.78,.05,n,.287,.02,.027,0x976221);
@@ -66,7 +66,7 @@ export function station(){
 export function carriage(){
  const s=set('carriage',true),{box,cyl,sign}=s;
  const ring=new T.TorusGeometry(.083,.013,6,15);
- for(let i=-1;i<11;i++){
+ for(let i=-1;i<3;i++){
    const z=-i*4.8,door=i%2===0;
    box(0,2.358,z,3.18,.181,4.81,0xc4c3c0,5);
    box(0,2.235,z,.58,.084,4.8,0xaaa9a7,2);
@@ -128,13 +128,16 @@ export function carriage(){
      if(i>=0&&i<9){
        person(s,k*.838,z+1.26,-k*1.57,{sit:true});
        person(s,k*.838,z-1.34,-k*1.57,{sit:true});
-       if(i%2===(k>0?1:0))person(s,k*.637,z-.27,-k*1.35,{raised:true,size:.975,shirt:i===2?0xb12228:undefined})
+       if(i%2===(k>0?1:0))person(s,k*.584,z-.459+k*.23,k*1.2,{raised:true,ring:[k*.765,1.746,z-2.1+3*.547,-k*.6],size:1,shirt:i===2?0xb12228:undefined})
      }
    }
-   if(i===9){
-     for(const a of [-1,1])box(a*.983,1.11,z+2.38,.944,2.22,.096,steel,2);
-     box(0,2.117,z+2.38,2.82,.23,.12,black);
-     sign('Bundaran HI    ↑',0,2.08,z+2.451,1,.17,'#202128','#ffa742')
+   if(i===2){
+     box(0,1.01,z-2.41,1.54,2.02,.09,0xd2d9df,5);
+     box(0,1.31,z-2.345,.65,.78,.036,0x141922,7);
+     sign('CAR 6    •    NORTHBOUND',0,1.86,z-2.29,1.07,.115,'#15244b','#e3edfa');
+     for(const a of [-1,1])box(a*.983,1.11,z-2.38,.944,2.22,.096,steel,2);
+     box(0,2.117,z-2.38,2.82,.23,.12,black);
+     sign('Bundaran HI    ↑',0,2.08,z-2.24,1,.17,'#202128','#ffa742')
    }
  }
  return s.finish()

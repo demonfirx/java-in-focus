@@ -270,7 +270,7 @@ function frame(dt){
  post.uniforms.sec.value=t;post.uniforms.rain.value=id==='monas'&&!reduced.matches&&railView!=='inside'?1:0;
  if(train){
    train.group.visible=phase>=.5&&!lit;
-   const camera= train.set(railView?t-started:t,railView);
+   const camera= train.set(t,railView);
    if(camera){
      train.group.visible=true;
      orb=unpack(camera);aim=orb.slice();

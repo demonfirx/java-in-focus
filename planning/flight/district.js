@@ -159,44 +159,6 @@ function tower(s,l,x,z,w,d,h,urban){
  }
  cyl(x,h+10,z,.38,18,0x46424e);l.point(x,h+19,z,4,1.55)
 }
-// Six linked cars. The camera and the carriage lights converge near Blok M.
-function elevatedTrain(s) {
- const train=set('northbound');
- const {box,cyl}=train;
- for(let car=0;car<6;car++){
-   const z=-car*20.2, blue=0x2559a3;
-   const put=(x,y,u,w,h,d,c,k=5)=>box(x+2.18,y,z+u,w,h,d,c,k);
-   put(0,15.83,0,2.93,3.09,19.73,0xe7ebe9);
-   put(0,17.44,0,2.77,.16,19.44,0xb9c5cc,2);
-   put(0,14.69,0,2.96,.46,19.72,blue);
-   for(const side of [-1,1]){
-     put(1.48*side,16.18,0,.075,1.17,19.68,0x202633,7);
-     for(let j=-6;j<=6;j++){
-       const d=j*1.47;
-       put(1.521*side,16.19,d,.039,.95,1.17,0xffedc5,1);
-       put(1.551*side,15.96,d,.03,.39,.29,0x17273a);
-     }
-     for(let j of [-7.4,-2.5,2.5,7.4]){
-       put(1.54*side,15.76,j,.071,2.49,1.58,0xadb7c3);
-       for(const dz of [-.36,.36])put(1.59*side,16.17,j+dz,.04,1.01,.568,0x293e56,7);
-       put(1.59*side,15.79,j,.036,2.44,.024,0x222b30);
-     }
-     for(let a of [-7.2,7.2])put(1.01*side,14.07,a,.673,.45,2.3,0x262530);
-     put(1.15*side,17.54,0,.105,.12,19.48,0x97a1ae,2);
-   }
-   for(let n of [-4.5,4.5]){
-     put(0,17.67,n,1.59,.32,4.08,0x7d858c);
-     for(let q=-6;q<=6;q++)put(0,17.85,n+q*.26,1.36,.04,.14,0x434954);
-   }
-   if(car!==0)put(0,15.97,10.1,2.73,2.74,.47,0x191e23);
- }
- box(2.18,16.12,9.87,2.71,1.75,.221,0x111928,7);
- box(2.18,15.03,9.88,2.879,.76,.228,0x234fa7,5);
- for(let k of [-1,1])box(2.18+k*.941,15.128,10.03,.48,.19,.094,0xffefcd,1);
- const {world}=train.finish();s.world.add(world);
- return t=>{world.position.z=-155+(t-6.29)*17}
-}
-
 // The two waving figures share one plinth. Their scale is measured to the upraised hand.
 function welcome(s,l){
  const {oval,cyl,beam,box}=s;
@@ -332,8 +294,8 @@ function boulevardTitle(s){
 export function city(data,id){
  let animate;
  const s=set(id),l=sparkles(s.world),{box,cyl}=s;
- let {roads,buildings}=data[id==='rail'?'hi':id];
- const hi=id==='hi'||id==='rail',biz=id==='scbd';
+ let {roads,buildings}=data[id];
+ const hi=id==='hi',biz=id==='scbd';
  box(0,-2,0,10500,3,10500,0x13101c,9);
  if(id==='hi'){
    // OSM is east / south, this pass faces south. Re-centre on the
@@ -360,7 +322,6 @@ export function city(data,id){
  }
  for(const [h,pts] of buildings){
    const [x,z]=pts[0];
-   if(id==='rail'&&(Math.abs(x)<64||Math.hypot(x,z)<94))continue;
    if(id==='hi'){
      if(Math.hypot(x,z)<69)continue;
      const xs=pts.map(p=>p[0]);
@@ -368,7 +329,7 @@ export function city(data,id){
    }
    if(biz&&Math.hypot(x,z)<244)continue;
    if(id==='kota'&&Math.abs(x)<66&&Math.abs(z)<103)continue;
-   const H=h>0?Math.min(h,id==='rail'?24:285):4+Math.floor(rand()*3)*3.2;
+   const H=h>0?Math.min(h,285):4+Math.floor(rand()*3)*3.2;
    s.poly(pts,H,pick(blue));
    if((id==='hi'||id==='melawai'||biz)&&Math.hypot(x,z)<490&&(H>28||pts.length>5))
      roof(s,l,pts,H)
@@ -383,22 +344,18 @@ export function city(data,id){
    const a=rand()*6.28,r=800+rand()*2000;
    const x=Math.cos(a)*r,z=Math.sin(a)*r;
    if(hi&&Math.abs(x)<125)continue;
-   box(x,0,z,30+rand()*57,42+rand()*(id==='rail'?79:253),45+rand()*43,pick(blue),8)
+   box(x,0,z,30+rand()*57,42+rand()*(253),45+rand()*43,pick(blue),8)
  }
  if(hi){
    for(const side of [-1,1])for(let j=-4;j<10;j++){
      const z=-j*115+side*31;
-     if(id==='rail'){
-       const px=side*(62+rand()*12);
-       for(let q=-3;q<=3;q++)box(px,0,z+q*15,21,9+rand()*28,13,pick(blue),8);
-       if(rand()>.33)continue;
-     }
+
      if(id==='hi'&&j>=-4&&j<=4)continue;
-     const h=id==='rail'?15+rand()*18:j===1&&side===1?189:53+rand()*94;
+     const h=j===1&&side===1?189:53+rand()*94;
      tower(s,l,side*(139+rand()*56),z,40+rand()*42,38+rand()*37,h,false)
    }
-   road(s,l,0,-260,1800,id==='rail');
-   if(id==='rail')animate=elevatedTrain(s);
+   road(s,l,0,-260,1800);
+
    if(id==='hi'){
      welcome(s,l);
      animate=boulevardTitle(s);

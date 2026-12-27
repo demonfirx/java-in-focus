@@ -4,25 +4,21 @@ import {pick,rand} from './studio.js';
 const fabric=new T.SphereGeometry(.5,20,12,0,Math.PI*2,0,Math.PI/2);
 const profile=points=>new T.LatheGeometry(points.map(([y,x])=>new T.Vector2(x,y)),16);
 const jacket=profile([[0,.01],[.008,.171],[.052,.182],[.068,.175],[.09,.19],[.14,.175],[.26,.172],[.4,.206],[.49,.211],[.54,.158],[.58,.065],[.58,.001]]);
-const head=profile([[-.126,.012],[-.115,.049],[-.061,.081],[-.012,.093],[.069,.091],[.114,.062],[.138,.006]]);
-const hair=profile([[-.061,.004],[-.055,.094],[-.028,.105],[.019,.113],[.064,.101],[.112,.069],[.136,.005]]);
-const thigh=profile([[-.5,.067],[-.43,.074],[-.32,.064],[-.25,.074],[-.01,.098],[.136,.078],[.32,.095],[.46,.095],[.5,.06]]);
+import {face,cloth,grip,typing} from './tailor.js';
+import {set} from './studio.js';
 export function person(s,x,z,angle,options={}){
  const seat=options.sit||options.code,code=!!options.code, raised=options.raised,umbrella=options.umbrella;
+ const parent=s;
+ s=set('performer');
  const scale=options.size||(.92+.12*rand());
- const cs=Math.cos(angle),sn=Math.sin(angle);
- const base=seat ? .54:.926, lean=code ? .13:seat ? .065:0;
- const point=(a,b,c)=>[x+(cs*a+sn*c)*scale,b*scale,z+(cs*c-sn*a)*scale];
- function ball(a,b,c,w,h,d,r,k=0){s.oval(...point(a,b,c),w*scale,h*scale,d*scale,r,k,angle)}
- function box(a,b,c,w,h,d,r,k=0){s.box(...point(a,b,c),w*scale,h*scale,d*scale,r,k,angle)}
- function line(a,b,r,c,k=0){s.beam(point(...a),point(...b),r*scale,c,k)}
- function shape(g,a,b,c,w,h,d,col,k=0,theta=0){s.solid(g,...point(a,b,c),w*scale,h*scale,d*scale,col,k,angle,theta)}
- const skin=code?0xe7b387:pick([0xc58e6c,0xa56943,0xd69d78,0xf4c69f,0xbc7d57]);
+ const base=seat?(code?.526:.574):.926, lean=code?.11:seat?.038:0;
+ const {oval:ball,box,beam:line,solid:shape}=s;
+ const skin=code?0xc8936e:pick([0xc58e6c,0xa56943,0xd69d78,0xf4c69f,0xbc7d57]);
  const top=options.shirt||pick([0x304455,0x8f5c42,0x202433,0xacb9c7,0xbc5445,0x978473,0x30292d,0xede0cb,0xe0c194]);
  const pants=code?0x0c1a2b:pick([0x234063,0x262833,0x24232b,0x14151a,0x494040]);
  const m=code?22:0,dark=0x12101a;
- shape(jacket,0,base-.04,0,1,1,.66,top,m,lean*1.95);
- const style=Math.floor(Math.abs(x*29+z*3))%5;
+ shape(jacket,0,base-.04,0,1,1,.66,top,m,0,lean*1.95);
+ const style=code?0:raised?0:Math.floor(Math.abs(x*29+z*3+top*.0001))%5;
  if(!code){
     // Vary commuter silhouettes and layer jackets over shirts.
     line([0,base+.066,.12],[0,base+.45,.147],.005,0x232332);
@@ -37,89 +33,41 @@ export function person(s,x,z,angle,options={}){
     }
  }
 
- ball(0,base+.514,lean,.212,.14,.181,top,m);
- line([0,base+.455,lean],[0,base+.657,lean+.023],.067,skin,3);
- const hy=base+.67,hz=lean+.035;
- shape(head,0,hy,hz,1,1,1.05,skin,3,code ? .14:0);
- shape(hair,0,hy+.061,hz-.029,.952,.795,1.017,dark,0,-.22);
- for(let q=-4;q<=4;q++){
-   ball(q*.018,hy+.069+Math.sin(q)*.009,hz+.048-Math.abs(q)*.009,.056,.065,.081,dark)
- }
- for(const k of [-1,1]){
-   ball(k*.083,hy+.023,hz-.009,.036,.079,.099,dark);
-   ball(k*.029,hy-.017,hz+.088,.029,.012,.018,0x392725);
-   ball(k*.03,hy-.016,hz+.096,.005,.006,.007,0xb3967a);
- }
+ ball(0,base+.448,lean,.402,.133,.239,top,m);
+ line([0,base+.46,lean],[0,base+.61,lean+.028],.051,skin,3);
+ face(s,0,base+.632,lean+.046,skin,style,code,seat);
  if(code){
-   shape(hair,0,hy+.004,hz-.063,.836,.751,.63,dark,0,-.21);
-   for(let j=-5;j<=5;j++)line([j*.014,hy+.036,hz-.111+Math.abs(j)*.006],[j*.013,hy-.047-.01*Math.cos(j*1.88),hz-.09+Math.abs(j)*.005],.011,0x11101a);
- }else ball(0,hy-.023,hz-.074,.166,.174,.089,dark);
- if(rand()<.38&&!code)ball(0,hy-.11,hz-.086,.211,.39,.132,dark);
- for(const a of [-1,1]){
-   ball(a*.086,hy-.025,hz,.032,.065,.036,skin,3);
-   ball(a*.032,hy-.012,hz+.089,.026,.009,.009,dark);
-   line([a*.016,hy+.006,hz+.093],[a*.052,hy+.009,hz+.08],.005,0x302524);
-   if(code)ball(a*.097,hy-.015,hz,.052,.132,.112,0x090d11,2)
- }
- ball(0,hy-.035,hz+.095,.027,.047,.031,skin,3);
- ball(0,hy-.078,hz+.081,.056,.009,.012,0x723f37);
- if(!code&&style===0){
-   ball(0,hy+.087,hz,.24,.122,.245,0x172237);
-   box(0,hy+.056,hz+.114,.185,.016,.128,0x172237);
- }
- if(code){
-   for(const k of [-1,1]){
-     ball(.102*k,hy-.012,hz,.033,.101,.097,0x272937,2);
-     line([k*.102,hy+.019,hz],[k*.071,hy+.162,hz-.029],.014,0x292c39,2);
-   }
-   line([-.076,hy+.162,hz-.029],[.076,hy+.162,hz-.029],.013,0x202737);
-   // Two sloping seams follow the back of the jacket into a folded collar.
-   shape(jacket,0,base+.443,lean-.031,.69,.153,.513,0x202d45,22,.22);
-   for(let k of [-1,1]){
-     line([0,base+.371,-.029],[k*.158,base+.414,.032],.0042,0x324259,22);
-     line([k*.128,base+.458,.068],[k*.169,base+.332,.028],.003,0x435169,22)
-   }
-   for(let k of [-1,1])line([k*.153,base+.454,lean+.107],[k*.122,base+.276,.183],.003,0x7c8894,22)
+    shape(jacket,0,base+.427,lean-.04,.69,.153,.513,0x202d45,22,.22);
+    for(let k of [-1,1])line([k*.053,base+.46,lean+.07],[k*.055,.82,.238],.003,0xb8c5c8,12);
+ }else{
+    for(let k of [-1,1])line([k*.032,base+.494,.092],[k*.061,base+.34,.128],.004,top);
  }
  const stride=seat||options.walk?0:rand()*.206;
- if(!code){
-   ball(0,base+.477,lean,.246,.068,.219,top);
-   for(const k of [-1,1]){
-     const hem=top===0xdf1726?0xc32033:top;
-     line([k*.031,base+.485,lean+.102],[k*.052,base+.348,lean+.126],.004,hem);
-   }
- }else{
-   for(const side of [-1,1]){
-     line([side*.099,.956,.011],[side*.192,.935,.095],.007,0xabb2b9,12);
-     line([side*.182,.934,.083],[side*.244,.699,.162],.005,0xe3e4eb,12);
-   }
-   for(let j=0;j<5;j++)ball(0,.588+j*.048,.036,.346,.046,.208,0x22324e,12)
- }
-
- function fitted(a,b,w,col,k=0){
-   const p=new T.Vector3(...point(...a)),q=new T.Vector3(...point(...b)),mid=p.clone().lerp(q,.5);
-   const rot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),p.clone().sub(q).normalize());
-   s.solid(thigh,...mid.toArray(),w*scale,p.distanceTo(q)+.044,w*scale,col,k,0,0,0,rot)
- }
- for(const a of [-1,1]){
-   const hip=[a*.09,base,0],knee=[a*.105,seat ? .495:.51,seat ? .432:.044+a*stride*.62],foot=[a*.124,.082,seat ? .36+a*.08:a*stride];
-   fitted(hip,knee,1.07,pants);fitted(knee,foot,.81,pants);
-   ball(...knee,.153,.162,.164,pants);
-   ball(foot[0],.068,foot[2]+.054,.131,.132,.269,dark,2);
-   ball(foot[0],.027,foot[2]+.061,.14,.054,.284,0x706e76);
-   const sh=[a*.185,base+.406,lean*.87];
+ ball(0,base+.005,0,.352,.179,.239,pants);
+ for(let a of [-1,1]){
+   const hip=[a*.09,base+.04,0],knee=[a*.105,seat ? .493:.51,seat ? .42:.035+a*stride*.51],foot=[a*.113,.082,seat ? .397+a*.046:a*stride];
+   cloth(s,[hip,knee,foot],[.084,.098,.091,.082,.075,.078,.072,.064,.065,.072,.058],pants,0,1.04);
+   ball(foot[0],.068,foot[2]+.054,.121,.129,.266,dark,2);
+   ball(foot[0],.025,foot[2]+.061,.122,.05,.284,0x575760);
+   const sh=[a*.176,base+.426,lean*.86];
    const high=a===1&&(raised||umbrella);
-   const elbow=[a*(high ? .27:.207),high?base+(umbrella ? .229:.635):base+.158,high ? .143:seat ? .175:.012-a*stride*.82];
-   const hand=code?[a*.097,base+.236,.518]:seat?[a*.143,base+.081,.388]:high?[.201,umbrella?1.37:1.923,.162]:[a*.235,base-.123,.08-a*stride];
-   ball(...sh,.152,.182,.158,top,m);ball(...elbow,.138,.15,.133,top,m);
-   fitted(sh,elbow,.84,top,m);fitted(elbow,hand,.68,top,m);
-   ball(...hand,.082,code?.047:.116,code?.106:.092,skin,code?21:3);
-   if(!high)line([hand[0],hand[1]-.008,hand[2]],[hand[0]-.033*a,hand[1]-.022,hand[2]+.033],.015,skin,3);
-   if(code){
-     for(let i=0;i<4;i++)line([hand[0]+(i-2)*.016,hand[1],hand[2]],[hand[0]+(i-2)*.017,hand[1]-.017,hand[2]+.087],.008,skin,21);
-     const seam=([x,y,z])=>[x+a*.054,y+.014,z];
-     line(seam(sh),seam(elbow),.004,0xdee8ef,12);line(seam(elbow),seam(hand),.004,0xdee8ef,12)
+   let hand=code?[a*.091,.802,.445]:seat?[a*.136,base+.045,.354]:high?[.195,1.347,.168]:[a*.236,base-.096,.069-a*stride];
+   let elbow=[a*(high?.262:.217),code?.762:high?base+.234:base+.178,high?.175:seat?.148:.014-a*stride*.8];
+   if(high&&raised){
+     const [tx,ty,tz,rot]=options.ring;
+     const c=Math.cos(angle),q=Math.sin(angle);
+     const mid=[((tx-x)*c-(tz-z)*q)/scale,ty/scale,((tx-x)*q+(tz-z)*c)/scale];
+     hand=[mid[0],mid[1]-.072,mid[2]-.015];
+     elbow=[.254,1.535,.309];
+     grip(s,mid,skin,rot-angle)
+   }else if(code)typing(s,a,skin);
+   else{
+     const [u,v,w]=hand;ball(u,v,w,.069,.105,.069,skin,3);
+     for(let j=0;j<4;j++)line([u+.001*j,v-.028,w-.025+j*.016],[u-.009*a,v-.079+.004*j,w-.014+j*.016],.009,skin,3);
+     line([u,v,w+.023],[u-.03*a,v-.041,w+.044],.013,skin,3)
    }
+   cloth(s,[[sh[0]*.66,sh[1]+.021,sh[2]],sh,elbow,hand],
+     [.084,.089,.083,.083,.073,.072,.059,.068,.063,.068,.056,.052,.054,.043,.045,.039],top,m);
  }
  if(umbrella){
    line([.2,1.15,.162],[.2,2.087,.162],.012,dark,2);
@@ -128,4 +76,37 @@ export function person(s,x,z,angle,options={}){
      const b=i*Math.PI/4;line([.176,2.053,.15],[.176+.603*Math.sin(b),1.852,.15+.603*Math.cos(b)],.006,0x3a3535)
    }
  }
+
+ const actor=s.finish().world;actor.scale.setScalar(scale);
+ actor.position.set(x,0,z);actor.rotation.y=angle;
+ if(!seat&&!options.walk&&!raised){
+   const direction=style%2?1:-1;
+   actor.userData.pose=t=>{
+     const phase=(z+x)*5;
+     actor.rotation.y=angle+.041*Math.sin(t*.84+phase);
+     actor.children[0].rotation.y=.14*direction+.12*Math.sin(t*.76+phase);
+     actor.children[0].rotation.x=.04+.054*Math.cos(t*.71+phase)
+   }
+ }
+ if(raised)actor.userData.pose=t=>{
+   // Deflect the torso around the loop rather than translating the grip.
+   const q=.014*Math.sin((t-32.4)*3.4)*T.MathUtils.smoothstep(t,32.4,32.8);
+   const [gx,gy,gz]=options.ring;
+   const pivot=new T.Vector3(gx-x,gy,gz-z).applyAxisAngle(new T.Vector3(0,1,0),-angle);
+   actor.rotation.z=q;
+   actor.children[0].rotation.y=.42*Math.sign(x)+.1*Math.sin(t*2);
+   actor.position.copy(new T.Vector3(gx,gy,gz)).sub(pivot.applyQuaternion(actor.quaternion));
+ };
+ if(!code&&!seat&&parent.world.name!=='Gambir'){
+   const projection=new T.Mesh(new T.PlaneGeometry(.95,1.75),new T.ShaderMaterial({
+     transparent:true,depthWrite:false,
+     vertexShader:'varying vec2 coord; void main(){coord=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+     fragmentShader:'varying vec2 coord; void main(){float soft=exp(-dot(coord,coord)*22.);float core=exp(-dot(coord+vec2(0.,.117),coord+vec2(0.,.117))*87.);gl_FragColor=vec4(.008,.009,.016,.44*soft+.35*core);}'
+   }));
+   projection.rotation.x=-Math.PI/2;
+   projection.position.set(0,.012,-.205);
+   if(options.walk)projection.userData.pose=t=>{projection.position.z=.93*(t-12.1)-.205};
+   actor.add(projection)
+ }
+ parent.world.add(actor)
 }

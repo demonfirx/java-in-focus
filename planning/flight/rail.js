@@ -1,3 +1,5 @@
+import {person as passenger} from './cast.js';
+import {set as stage} from './studio.js';
 // Geometry for the elevated line at Gambir. Track centrelines come from OSM.
 // The station finish, carriages and service are an illustration.
 import * as T from 'three';
@@ -122,30 +124,58 @@ function station(group){
    }
  }
  // Anonymous waiting passengers at a range of heights.
- const heads=new T.InstancedMesh(new T.SphereGeometry(.13,10,8),new T.MeshBasicMaterial({color:0xa27357}),48);
+ const passengers=stage('Gambir');
+ const palette=[0x256b74,0xe69c59,0xb8aaa0,0x37394b,0x925250];
+ // The atlas uses +Z up, the film uses +Y up. Convert the batched
+ // anatomy once and bake vertex colour into the atlas' daylight pass.
  for(let i=0;i<48;i++){
    const [p,a]=frame(line,hub-68+(i%24)*6.3+Math.sin(i*8));
    const x=(i>=24?8:-4.3)+Math.cos(i*5)*.65;
-   const person=(dx,z,w,l,h,c)=>{
+   const bag=(dx,z,w,l,h,c)=>{
      const q=local(p,a,x+dx,0,1.04+z);
      box(q.x,q.y,q.z,w,l,h,c,a)
    };
-   const top=1.46+.106*Math.sin(i*4);
-   const coat=[0x256b74,0xe69c59,0xb8aaa0,0x37394b,0x925250][i%5];
-   person(0,(.78+top)*.5,.42,.245,top-.78,coat);
-   for(const side of [-1,1]){
-     person(side*.24,top-.32,.095,.14,.58,coat);
-     person(side*.108,.425,.154,.18,.83,charcoal);
-     person(side*.108,.04,.16,.31,.08,low);
-   }
+   const o=local(p,a,x,0,1.04);
+   passenger(passengers,o.x,-o.y,a+(i>=24?-1:1)*1.45,{shirt:palette[i%5],size:.91+.021*(i%6)});
    if(i%3===0){
-     person(.49,.32,.36,.22,.62,0x77553e);person(.49,.8,.045,.04,.43,steel)
+     bag(.49,.32,.36,.22,.62,0x77553e);bag(.49,.8,.045,.04,.43,steel)
    }
-   const head=local(p,a,x,0,top+1.18);
-   heads.setMatrixAt(i,new T.Matrix4().makeScale(.95,1,1.24).setPosition(head));
-   person(0,top+.25,.245,.235,.10,low)
  }
- group.add(heads,make());return hub;
+ const people=passengers.finish().world;
+ people.rotation.x=Math.PI/2;people.position.z=17.04;
+ const fabric=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+ people.traverse(obj=>{
+   if(!obj.geometry)return;
+   const g=obj.geometry,n=g.attributes.normal,v=g.attributes.tint;
+   const color=new Float32Array(n.count*3);
+   for(let j=0;j<n.count;j++){
+     const lum=.53+.26*n.getY(j)+.14*n.getX(j);
+     for(let q=0;q<3;q++)color[j*3+q]=Math.pow(v.array[j*4+q]/255,2.15)*lum
+   }
+   g.setAttribute('color',new T.BufferAttribute(color,3));obj.material=fabric;
+ });
+ group.add(people,make());return hub;
+}
+function engine(){
+ const {box,make}=boxes();
+ box(0,0,.78,2.78,15.6,1.03,charcoal);
+ box(0,0,2.31,2.55,14.98,2.13,ivory);
+ box(0,0,3.45,2.79,15.32,.19,steel);
+ for(const k of [-1,1]){
+    box(0,k*6.28,2.46,2.92,3.09,2.06,ivory);
+    box(0,k*7.838,1.18,2.88,.16,.63,0xc73420);
+    box(0,k*7.836,2.75,2.47,.069,.96,low);
+    box(0,k*7.896,2.74,.124,.058,1.0,ivory);
+    box(0,k*7.856,2.11,2.71,.11,.19,0xf76c25);
+    for(const j of [-1,1]){
+      box(j*.95,k*7.96,1.72,.34,.094,.24,k>0?light:0xd12621);
+      box(j*1.46,k*6.31,2.74,.046,1.6,.86,low);
+      box(j*1.09,k*4.85,.46,.43,3.33,.64,low);
+    }
+    box(k*1.3,0,1.92,.073,9.5,.74,0xed561e);
+    for(let j=-21;j<=21;j++)box(k*1.315,j*.208,2.83,.04,.103,.769,0x514f4c)
+ }
+ return make();
 }
 function coaches(group){
  const {box,make}=boxes();
@@ -198,7 +228,7 @@ function coaches(group){
    box(0,sign*9.73,1.96,.45,.07,.7,low);
    box(0,sign*5.66,3.78,1.98,2.62,.5,stone);
  }
- const first=make(), cars=[];
+ const first=make(), loco=engine(), cars=[loco];group.add(loco);
  for(let i=0;i<6;i++){let m=i?first.clone():first;cars.push(m);group.add(m)}
  return cars;
 }
@@ -206,10 +236,10 @@ export function gambir(){
  const group=new T.Group(),hub=station(group),cars=coaches(group);
  const set=(time,view)=>{
    const pathLength=length-245;
-   const s=(hub-216+time*13)%pathLength+116;
-   const head=view==='platform'?hub+44:s;
+   const s=(hub-88+time*13)%pathLength+116;
+   const head=s;
    for(let i=0;i<cars.length;i++){
-     const [o,rot]=frame(line,head-20.35*i);
+     const [o,rot]=frame(line,head-20.35*i+(i?2.04:0));
      cars[i].position.copy(o);cars[i].rotation.z=rot;
    }
    if(!view)return;

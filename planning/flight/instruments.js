@@ -6,16 +6,16 @@ const $=s=>document.querySelector(s);
 const levels=[
  [0,'JAKARTA','',-6.1898,106.8232,181,1600],
  [4.58,'JALAN SUDIRMAN','HEADING SOUTH',-6.192,106.82285,181,103],
- [6.3,'MRT LINE 1','TO BLOK M',-6.2174,106.8191,189,60],
+ [6.3,'MRT LINE 1','TO BLOK M',-6.24185,106.79852,189,19],
  [9.2,'MELAWAI VI','STREET LEVEL',-6.2447,106.7973,92,3],
  [11.24,'LITTLE TOKYO','STREET LEVEL',-6.2451,106.79976,178,2],
  [12.12,'LITTLE TOKYO','REFLECTED LIGHT',-6.24514,106.79979,183,2],
  [13.63,'LITTLE TOKYO','STREET LEVEL',-6.24522,106.7999,183,2],
- [14.17,'MELAWAI RAYA','SWEEPING',-6.24574,106.8,358,145],
+ [15.66666,'MELAWAI RAYA','SWEEPING',-6.24574,106.8,358,145],
  [17.59,'MELAWAI RAYA','THERMAL VIEW',-6.2476,106.8001,352,297],
  [20.02,'MELAWAI RAYA','MOVING NORTH',-6.24773,106.80011,352,296],
  [21.54,'SCBD','GLASS FACADE',-6.228,106.8109,86,224],
- [26.56,'JALAN SUDIRMAN','ISTORA BELOW',-6.2238,106.8096,346,146],
+ [27.87,'JALAN SUDIRMAN','ISTORA BELOW',-6.2238,106.8096,346,146],
  [28.48,'ISTORA','PLATFORM LEVEL',-6.22256,106.80864,11,-14],
  [31.84,'ISTORA','LAST CARRIAGE',-6.22256,106.80864,0,-14],
  [34.86,'MRT LINE 1','NORTH TO BUNDARAN HI',-6.22256,106.80864,0,-18],
@@ -202,7 +202,7 @@ function dot(X,Y,px,opacity,t){
      }
      ctx.restore()
    }
-   const current=Math.min(words.length-1,Math.floor(clip((t-start)/(end-start))*words.length));
+   const current=j===2?[6.38,6.63,6.82,7.30,7.67,7.91].findLastIndex(at=>t>=at):Math.min(words.length-1,Math.floor(clip((t-start)/(end-start))*words.length));
    for(let row=0;row<rows.length;row++){
      const base=y+ht*.5+f*(.34+1.22*(row-(rows.length-1)*.5));
      let pos=x+gutter;
@@ -236,12 +236,12 @@ function dot(X,Y,px,opacity,t){
    if(t>2.35&&t<57.87){
      const i=levels.findLastIndex(x=>t>=x[0]),a=levels[i],b=levels[i+1]||a;
      const u=clip((t-a[0])/(b[0]-a[0]));
-     const at=n=>k===0?(n===3?-6.195-(camera.position.z+3)/110574:106.823+(4-camera.position.x)/110674):a[n]+(b[n]-a[n])*u;
-     const active=t<9.2?-1:t<21.54?0:t<27?1:t<39.95?2:3;
+     const at=n=>k===1?(n===3?-6.2387703+camera.position.z/110575:106.7984239-camera.position.x/110675):k===0?(n===3?-6.195-(camera.position.z+3)/110574:106.823+(4-camera.position.x)/110674):a[n]+(b[n]-a[n])*u;
+     const active=t<9.2?-1:t<21.54?0:t<28.51?1:t<41.65?2:3;
      const f=small?1:S;
      const top=padY+(small?57:Math.max(57,63*S));
      const alt=k>4&&k<10?a[6]:camera.position.y;
-     ctx.save();ctx.globalAlpha=fade((t-2.43)*3.38)*(1-fade((t-55.93)/1.43));
+     ctx.save();ctx.globalAlpha=fade((t-2.43)*3.38)*(t>57.9?1:(1-fade((t-52.14)/1.42)));
      if(audioPanel.hidden)logo(padX,padY+(small?15:21*S),small?20:28*S);
      if(!small)corners(22*S,18*S,w-44*S,h-60*S,22*S,'#e9e8ed99',1.1*S);
      type(a[1],padX,top,small?Math.min(18,w*.048):24*S,cold,'left',860,-.033,small?w*.62:w*.33);
@@ -255,7 +255,7 @@ function dot(X,Y,px,opacity,t){
        text((alt<0?'DEPTH  ':'ALT  ')+Math.abs(alt).toFixed(0)+' M',R,padY+70*S,12.7,dim,'right',500);
        text('FR  '+pad(Math.floor(t*30),5),R,padY+85*S,12.7,dim,'right',500);
        const compass=padY+4*S;
-       const bearing=(a[5]+Math.sin(2*t)*1.5+360)%360;
+       const bearing=(a[5]+360)%360;
        for(let j=-15;j<=15;j++){
          const x=cx+(j-bearing%5/5)*11*S;
          rule(x,compass,x,compass+(j%5===0?11:5)*S,'#edefff68',1)
@@ -271,27 +271,24 @@ function dot(X,Y,px,opacity,t){
          text(area,padX+7*S,lineY,12.6,c);
          text(j<active?'CLEAR':j===active?(t>=53.25?'FOUND':'SCAN'):'WAIT',padX+192*S,lineY,12.6,c,'right');
        });
-       const state=t<6.29?'BUILDINGS IN RANGE':t<9.2?'MRT LINE':t<14.18?'REFLECTION':t<21.54?'BLOCKS SCANNED':t<27?'GLASS':t<34.86?'NORTHBOUND':t<41.65?'ROUTE PLAN':t<46.7?'CITY GRID':t<53.25?'LIGHTS ON':'SOURCE FOUND';
-       const result=t<6.29?pad(readout,5):t<9.2?'01':t<14.18?'BLOK M':t<21.54?pad(readout,5):t<27?'SCBD':t<34.86?'ISTORA':t<41.65?'PHASE 2A':t<46.7?'KOTA TUA':t<53.25?'001':'DESK LAMP';
+       const state=t<6.29?'BUILDINGS IN RANGE':t<9.2?'MRT LINE':t<15.66666?'REFLECTION':t<21.54?'BLOCKS SCANNED':t<28.51?'GLASS':t<34.86?'NORTHBOUND':t<41.65?'ROUTE PLAN':t<48.8?'CITY GRID':t<53.25?'LIGHTS ON':'SOURCE FOUND';
+       const result=t<6.29?pad(readout,5):t<9.2?'01':t<15.66666?'BLOK M':t<21.54?pad(readout,5):t<28.51?'SCBD':t<34.86?'ISTORA':t<41.65?'PHASE 2A':t<48.8?'KOTA TUA':t<53.25?'001':'DESK LAMP';
        text(state,R,y-24*S,11.6,dim,'right');
        text(result,R,y,22,cold,'right',700);
      }
-     if(t>6.51&&t<8.83)clue(camera,2.18,17.5,-155+(t-6.29)*17,1,t);
-     if(t>11.8&&t<14.12)clue(camera,.26,.03,1.5,fade((t-11.8)*3),t);
-     if(t>14.42&&t<20.35)clue(camera,30+17*(t-15),11,61-22*(t-15),1,t);
-     if(t>22.16&&t<25.74){
-       // Keep tracking the reflection across the corner of the tower.
-       const along=fade((t-23.84)/1.9);
-       clue(camera,56-6.1*clip(along*3),112,21.8-36*clip((along-1/3)*1.5),1,t)
-     }
+
+     if(t>3.91&&t<5.42)clue(camera,16,1,10,fade((t-3.91)*4)*(1-fade((t-5.05)*3)),t);
+     // The golden marker on the train is real geometry and obeys the depth buffer.
+     if(t>15.69&&t<20.8)clue(camera,30+12*(t-15.67),11,61-17*(t-15.67),1,t);
      if(t>30.72&&t<31.34)clue(camera,5.23,1.65,-18,1,t);
-     if(t>32&&t<34.8)clue(camera,.1,1.94,-25,1,t);
+     if(t>32&&t<34.8)clue(camera,.01,1.89,-11.86,1,t);
      if(t>38.01&&t<41.65)dot(cx,cy,4*S,.96,t);
-     if(t>46.92&&t<52.1)clue(camera,.22,1.17,-.14,1,t);
-     if(t>53.4&&t<55.61&&!small)label(camera,-.236,1.183,.41,'SOURCE','ODIE.',.112);
-     if(t>50.44&&t<53.4)label(camera,.22,1.17,-.14,'SOURCE','DESK LAMP',.047);
+     if(t>48.8&&t<50.92)clue(camera,.22,4.09,-26.04,1,t);
+
+
      ctx.restore();
    }
+   if(t>57.92&&t<59.62)clue(camera,16,1,10,fade((t-57.92)*5)*(1-fade((t-59.3)*3)),t);
    caption(t)
  }
 

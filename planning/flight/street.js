@@ -1,3 +1,4 @@
+import {storyboard,framesAt} from './filmstrip.js';
 import * as T from 'three';
 import {set,pick,rand} from './studio.js';
 import cues from './cues.json';
@@ -39,7 +40,7 @@ export function little(){
      box(side*10.255,4.11,z,.4,1.217,6.91,dark);
      sign(names[(i+side+15)%12],side*10.024,4.11,z,6.83,.99,'#201a25',col,-side*Math.PI/2);
      sign(names[(i+side+17)%12],side*8.772,4.675,z,2.816,.67,'#121522',pick(colors));
-     if(i%3===1||i%4===0){
+     if(i%3===1||i%4===0||(side===1&&i===2)){
        const t=side*9;
        box(t,3.04,z+.2,2.32,.22,6.62,0x75252d,0,0,0,-side*.145);
        for(let j=0;j<9;j++)box(t,3.158,z-2.9+j*.731,2.33,.032,.282,0xe3c292,0,0,0,-side*.145);
@@ -91,10 +92,13 @@ export function little(){
      if(i>1&&i%3!==0)car(s,side*6.68,z-.54,0,pick([0x352429,0x293467,0x3b3e43]));
      if(i>0)for(let j=0;j<2;j++)person(s,side*(2.1+rand()*3.74),z-2.141-rand()*3,rand()*6.28,{umbrella:rand()<.35?pick([0xa12f2f,0xd29b46,0x1e252d]):0});
    }
+   // Interrupted strings leave the food stalls and shop lights distinct.
+   if(i>2 && i%3!==1)continue;
    let last;
    for(let j=-7;j<=7;j++){
      const x=j*1.39,y=4.22+x*x*.024;
      if(last)beam(last,[x,y,z],.021,dark);last=[x,y,z];
+     if(i>1&&Math.abs(j)%3===1)continue;
      cyl(x,y-.21,z,.017,.4,dark);
      oval(x,y-.54,z,.373,.5,.373,j%2===0?0xff642c:0xfc9044,17);
      cyl(x,y-.25,z,.146,.081,dark);cyl(x,y-.832,z,.114,.077,dark);
@@ -103,6 +107,16 @@ export function little(){
  for(let side of [-1,1]){
    for(let j=-2;j<8;j++){
      const z=-j*7.2;
+     // Catch basins, grates and covered drainage at pavement level.
+     for(let g=0;g<11;g++)box(side*5.63,.008,z+g*.06,.354,.016,.038,0x413c39,2);
+     if(j%2===0){
+       const X=side*9.83;
+       box(X,2.84,z+.34,.19,.42,.29,0x17191a);
+       box(X-side*.111,2.86,z+.34,.09,.301,.191,0xffde9d,17);
+       for(let u=-2;u<=2;u++)box(X-side*.16,2.86+.061*u,z+.34,.021,.009,.22,0x231f1c);
+       cyl(side*9.98,2.3,z+.61,.057,4.6,0x5a5e61,2);
+       for(let q=0;q<4;q++)cyl(side*9.98,.45+q*1.19,z+.61,.069,.029,0x2d2a2a)
+     }
      box(side*7.11,.09,z,.54,.154,7.17,0x656568);
      cyl(side*6.51,.345,z,.17,.62,0x333343,2);
      cyl(side*6.51,.621,z,.175,.055,0xffd176,1);
@@ -121,7 +135,7 @@ export function little(){
    person(body,0,0,0,{walk:true,shirt,size:.98+.025*Math.sin(z)});
    s.walker(body,x,z,angle)
  };
- walker(-1.6,1.64,.39,0xdf1726);
+ walker(-1.16,1.62,.24,0xdf1726);
  walker(2.02,-5.8,2.873,0x243c59);
  walker(-2.39,-11,-.08,0xefe8cd);
  walker(-1.61,-20,.11,0x373537);
@@ -147,7 +161,7 @@ function desk(s){
  box(-.668,.147,.734,.267,.173,.062,0x463d32,6);
  for(let k of [-1,1])box(-.668+k*.059,.423,.59,.018,.065,.028,0x231913);
  box(-.668,.45,.59,.141,.027,.023,0x281e18);
- person(s,-.236,.547,2.992,{code:true,shirt:0x17263f,size:.985});
+ person(s,-.236,.558,2.992,{code:true,shirt:0x17263f,size:1});
  cyl(.166,.797,.145,.047,.129,0x18111a,2);
  cyl(.166,.864,.145,.042,.007,0x2e1d14);
  s.solid(new T.TorusGeometry(.032,.009,6,14),.22,.795,.145,1,1,1,0x18111a,2);
@@ -167,8 +181,15 @@ function desk(s){
  box(x,.743,.014,.418,.022,.28,0x8c939d,12);
  box(x,.755,-.016,.389,.006,.154,0x0c0d13,12);
  for(let j=0;j<6;j++)for(let i=0;i<15;i++){
-   box(x+(i-7)*.0246,.7615,-.082+j*.0242,.022,.005,.021,0x232632,12);
-   box(x+(i-7)*.0246,.765,-.082+j*.0242,.004,.001,.003,0x747883,13);
+   const action=i===9&&j===4;
+   box(x+(i-7)*.0246,.7615,-.082+j*.0242,.022,.005,.021,0x232632,action?27:30);
+   if(!action&&j>0&&!((j===5)&&i>3&&i<11)){
+     const key=['',' 1234567890-=',' QWERTYUIOP',' ASDFGHJKL',' ZXCVBNM',''][j][i];
+     if(key&&key!==' '){
+       const label=s.sign(key,x+(i-7)*.0246,.7642,-.082+j*.0242,.008,.009,'#686b74','#ffffff');
+       label.rotation.x=-Math.PI/2;label.material.color.setRGB(1.12,1.12,1.12)
+     }
+   }
  }
  box(x,.756,.106,.136,.002,.076,0x8c9099,12);
  box(x,.881,-.145,.427,.273,.012,0x11141b,12,0,-.157);
@@ -190,11 +211,13 @@ const ctx=cv.getContext('2d');
  const write=(line,x,y,size,color='#e8ecef',bold=650)=>{
    ctx.fillStyle=color;ctx.font=bold+' '+size+'px Montserrat, sans-serif';ctx.fillText(line,x,y);
  };
- const paths=[[.47,.24],[.53,.31],[.43,.62],[.36,.76],[.49,.55],[.51,.47],[.537,.395],[.56,.23],[.6,.18],[.66,.104]];
- const stops=['BUNDARAN HI','SUDIRMAN','BLOK M','MELAWAI','SCBD','ISTORA','MRT','TUNNEL','KOTA TUA','FATAHILLAH'];
+ // Project the story locations onto the small route inset. North is up.
+ const sites=[[-6.195,106.823],[-6.242,106.7984],[-6.2447,106.7973],[-6.2452,106.7991],[-6.228,106.8109],[-6.22256,106.80864],[-6.195,106.823],[-6.156,106.81332],[-6.1354,106.814],[-6.13419,106.8133]];
+ const paths=sites.map(([lat,lon])=>[.49+(lon-106.81)*5.18,.11+(-6.134-lat)*6.92]);
+ const stops=['BUNDARAN HI','MRT LINE 1','BLOK M','MELAWAI','SCBD','ISTORA','CAR 6','PHASE 2A','KOTA TUA','FATAHILLAH'];
  const golden='#fdc700';
  return (image,t)=>{
-   const reveal=T.MathUtils.smoothstep(t,56.8,57.57);
+   const reveal=T.MathUtils.smoothstep(t,57.16,57.8);
    const x=288*(1-reveal),y=46*(1-reveal),w=1024-x-10*(1-reveal),h=640-y-148*(1-reveal);
    ctx.fillStyle='#0a0d12';ctx.fillRect(0,0,1024,640);
    if(reveal<1){
@@ -216,9 +239,9 @@ const ctx=cv.getContext('2d');
      write(command.slice(0,Math.ceil(typed*command.length/cues.keys.length))+'_',25,598,16,'#d7eafa');
      for(let i=0;i<10;i++){
        const left=296+i*71;
-       if(image)ctx.drawImage(image,0,0,image.width,image.height,left,511,68,48);
+       if(storyboard.naturalWidth)ctx.drawImage(storyboard,156*i,0,156,88,left,511,68,42);
        ctx.fillStyle=i<=index?'#e0ac22':'#343f4a';ctx.fillRect(left,566,68,6);
-       write('0:'+String(i*6).padStart(2,'0'),left,596,12,'#bccbd9');
+       write('0:'+String(Math.floor(framesAt[i]/30)).padStart(2,'0'),left,596,12,'#bccbd9');
      }
      ctx.fillStyle='#fcdd64';ctx.fillRect(295+Math.min(709,(t-52)*143),503,3,101);
    }
@@ -232,11 +255,15 @@ const ctx=cv.getContext('2d');
    if(reveal<1){
      ctx.save();ctx.globalAlpha=1-reveal;ctx.lineWidth=4;ctx.strokeStyle=golden;ctx.shadowColor='#090809';ctx.shadowBlur=3;
      const u=Math.min(9,Math.max(0,t-52)*2.05);
+     ctx.fillStyle='#060d18ad';ctx.fillRect(x+w*.315,y+h*.06,w*.35,h*.89);
      ctx.beginPath();
      for(let i=0;i<=u;i++){const a=paths[i];ctx.lineTo(x+w*a[0],y+h*a[1])}
      const a=paths[Math.floor(u)],b=paths[Math.ceil(u)];
      const X=x+w*(a[0]+(b[0]-a[0])*(u%1)),Y=y+h*(a[1]+(b[1]-a[1])*(u%1));
      ctx.lineTo(X,Y);ctx.stroke();
+     for(let j=0;j<=u;j++){
+       const [px,py]=paths[j];ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+w*px,y+h*py,4,0,2*Math.PI);ctx.fill()
+     }
      ctx.fillStyle=golden;ctx.beginPath();ctx.arc(X,Y,7,0,2*Math.PI);ctx.fill();
      const age=t-cues.keys.findLast(at=>t>=at);
      if(age<.23){
@@ -338,5 +365,23 @@ export function square(data){
    box(x,7.33,z,2.264,.101,.16,0x171617);
    for(const sign of [-1,1])oval(x+sign*.993,7.175,z,.48,.37,.48,bulb,1)
  }
- const display=desk(s);return {...s.finish(),display}
+ // Switch to the studio on the match cut. The window is an optical
+ // match for the desk light; the table is not standing in the square.
+ const aperture=set('window');
+ aperture.box(.22,4.09,-26.18,1.12,1.31,.21,0xffca6b,28);
+ aperture.box(.22,4.09,-26.05,.059,1.32,.044,0x1b2230);
+ const windowMesh=aperture.finish().world;s.world.add(windowMesh);
+ const roomSet=set('interior');
+ const display=desk(roomSet);
+ roomSet.box(0,1.58,1.98,7,3.21,.13,0x433831,6);
+ roomSet.box(-1.96,1.58,0,.1,3.21,4.05,0x383b40);
+ roomSet.box(0,1.58,-1.96,6,3.21,.12,0x333d4c);
+ for(let i=0;i<8;i++){
+   roomSet.box(-1.34+i*.27,1.51,1.91,.03,2.95,.04,0x524735,6);
+   if(i<5)roomSet.box(-1.1+i*.249,1.18,1.77,.177,.52+.146*Math.sin(i),.25,pick([0x3a4962,0x714028,0x2d3c3c]),6);
+ }
+ roomSet.box(-.52,.899,1.74,1.66,.04,.342,0x62422c,6);
+ roomSet.box(0,-.04,0,6.04,.085,4.04,0x352819,6);
+ const room=roomSet.finish().world;s.world.add(room);
+ return {...s.finish(),display,room,animate(t){windowMesh.visible=t<51.46}}
 }

@@ -1,3 +1,5 @@
+import {keyDrop} from './tailor.js';
+import {southbound,pursuit} from './chase.js';
 // Jakarta night sequence. Shots are keyed to the 30 fps reference.
 import {weather} from './sweep.js';
 import * as T from 'three';
@@ -10,11 +12,11 @@ import {createDisplay} from './instruments.js';
 const D=62.3, clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x));
 const lerp=(a,b,x)=>a+(b-a)*x;
 let bridge;
-const times=[0,6.29,9.2,14.18,21.54,28.51,31.42,34.86,37.63,39.99,41.65];
+const times=[0,6.29,9.2,15.66666,21.54,28.51,31.42,34.86,37.63,39.99,41.65];
 const keys=['hi','rail','little','melawai','scbd','station','coach','tube','build','plan','kota'];
-const fns={little,station,coach:carriage,tube:()=>tube(0),build:()=>tube(1),plan:()=>tube(2),kota:square};
+const fns={rail:southbound,little,station,coach:carriage,tube:()=>tube(0),build:()=>tube(1),plan:()=>tube(2),kota:square};
 function current(t){return t>=57.84?0:times.findLastIndex(x=>x<=t)}
-function shot(t){
+function shot(t,tall=false){
  const k=current(t),dt=t-times[k];
  const u=(a,b)=>clamp((t-a)/(b-a)),s=(a,b)=>ease(u(a,b));
  let cam;
@@ -35,60 +37,63 @@ function shot(t){
    })
  };
  U.sweep.value=0;U.scan.value=0;U.wire.value=0;U.heat.value=0;U.blackout.value=0;
- U.rain.value=+(k<5||k===10&&t<54);U.water.value=+(k===2||k===10);
+ U.rain.value=+(k<5||k===10&&t<51.46);U.water.value=+(k===2||k===10);
  U.dark.value=+(k!==6);U.air.value=+(k<5||k===10);
  U.intro.value=1-s(2.28,2.82)+s(59.44,61.67);
  accents(t);
  U.rush.value=0;U.mosaic.value=0;
- for(const cut of [5.12,5.46,6.28,8.46,9.2,10.82,11.45,14.10,14.18,20.05,21.54,26.7,28.51,31.42,34.86,37.63,39.99,41.65,46.66,51.81,57.84]){
+ // Keep lens effects off readable faces, signs and clues.
+ for(const cut of [6.29,9.2,15.66666,21.54,28.51,31.42,34.86,37.63,39.99,41.65,51.46,57.84]){
    const d=Math.abs(t-cut);
-   U.rush.value=Math.max(U.rush.value,(cut===46.66?.36:.91)*Math.exp(-d*d*16.5));
-   if([5.46,10.82,14.10,20.05,31.42,39.99,46.66].includes(cut))U.mosaic.value=Math.max(U.mosaic.value,1-smooth(d/.154))
+   U.rush.value=Math.max(U.rush.value,.10*Math.exp(-d*d*74));
  }
  if(k===0){
    if(t>57){
-     cam=key([57.84,...bridge],[58.32,0,238,248,0,0,-81,57,0],[58.92,0,461,349,0,0,-27,57,0],
-       [59.7,0,768,552,0,0,65,58,0],[60.7,0,1176,679,0,0,80,59,0],[62.3,0,1820,987,0,0,117,60,0]);
-     U.rush.value=.025+.171*s(58.4,59.1);
+     cam=key([57.84,...bridge],[59.8,0,71,101,0,0,-3,43,0],[61.8,0,96,119,0,0,-4,45,0],[62.3,0,96,119,0,0,-4,45,0]);
    }else{
      // Radius in local metres from the Selamat Datang plinth.
      U.scan.value=t<3.64?key([0,0],[2.315,0],[2.45,95],[2.6,181],[2.8,353],
        [3,624],[3.12,793],[3.4,1065],[3.64,1810])[0]:0;
      cam=key([0,0,2650,1810,0,0,208,61,0],[2.42,0,1015,682,0,0,107,60,0],
        [2.8,0,778,560,0,0,68,59,0],[3.1,0,624,461,0,0,41,58,0],
-       [3.55,0,429,302,0,0,-21,56,0],[4,0,222,231,0,0,-96,57,0],
-       [4.28,0,123,152,0,4,-201,57,0],[4.58,0,81,59,0,25,-309,57,0],
-       [5,-5,43,-136,-3,28,-501,62,-1],[5.51,0,27,-404,0,23,-816,68,-2],[6.29,-4,68,-894,0,19,-1322,72,5]);
-     U.rush.value=Math.max(U.rush.value,.23*s(3.81,4.94));
+       [3.55,0,160,178,0,2,-4,51,0],[3.96,0,96,119,0,0,-4,45,0],
+       [4.97,0,58,90,0,2,0,39,0],[6.29,0,45,79,0,3,0,37,0]);
    }
  }else if(k===1){
-   cam=key([6.29,-21,98,526,5,7,312,67,11],[7.37,1,41,161,0,15,-80,66,-4],[7.968,5,20,-55,2,16,-149,58,4],[8.32,8,24,-152,-5,16,-386,65,8],[9.2,-24,34,-407,84,1,-520,71,-14]);
-   U.rush.value=Math.max(U.rush.value,.2)
+   cam=pursuit(t,tall);
  }else if(k===2){
-   cam=key([9.2,1,3.4,13,-1,2.3,-14,71,-6],[10.61,0,2.37,-39,0,2.04,-60,65,4],[10.94,-2.6,1.94,-56,-7,2.2,-59,62,-3],[11.45,.26,2.18,17,0,2,-9,62,0],[12.14,0,1.57,6.58,0,1.03,-8,58,0],[13.44,.07,1.52,6.19,.046,-.93,-8,54,0],[13.79,.08,1.51,6.13,.057,-1.11,-8,54,0],[14.04,.09,6.48,5.25,.04,-3.8,-4,65,-4],[14.18,.07,18.45,4.68,0,1.3,-6,72,-9]);
-   if(t<11.9)U.rush.value=Math.max(.29,U.rush.value)
-   // Finish both sonar returns before pulling out of the puddle.
-   if(t>12.1)U.rush.value*=s(13.75,14.13)
+   if(t<11.465){
+     cam=key([9.2,-.55,1.53,8.7,-1.14,1.43,-1,43,0],[10.45,-.37,1.50,7.28,-1.05,1.26,.4,39,0],[11.12,-.28,1.38,7,-.68,.87,1,37,0],[11.47,-.25,1.16,6.96,-.38,.48,1.25,36,0]);
+   }else{
+     cam=key([11.46,-.48,.32,4.17,-.47,.175,1.35,32,0],[12.29,-.32,.285,4.05,.01,.08,1.5,29,0],[13.13,-.15,.254,3.97,.24,.047,1.5,27,0],[15.67,-.11,.25,3.97,.25,.045,1.5,27,0]);
+   }
  }else if(k===3){
-   cam=key([14.18,69,170,110,0,0,26,71,15],[15.67,33,345,243,39,0,71,61,0],[18.3,74,308,249,57,0,66,56,-3],[19.96,89,247,223,61,0,61,55,-3],[21.54,83,594,-433,3,28,-719,66,13]);
-   U.sweep.value=t>15.26&&t<17.51?(t-15.26)*313:0;
-   U.heat.value=s(17.24,17.72)*(1-s(19.91,20.27))
+   cam=key([15.666,22,193,100,36,0,60,50,0],[17.51,47,305,157,42,0,62,43,0],[20.65,69,326,143,61,0,31,43,0],[21.54,72,333,129,65,0,11,44,0]);
+   U.sweep.value=t>15.66&&t<17.88?(t-15.66)*317:0;
+   U.heat.value=.55*s(17.24,17.72)*(1-s(19.91,20.27))
  }else if(k===4){
-   cam=key([21.54,-55,214,371,1,115,2,64,10],[22.85,-1,196,318,4,124,-43,60,1],[23.85,5,157,168,12,133,-30,60,-1],[24.98,-2,133,111,7,138,-82,58,0],[25.64,-9,118,68,36,102,-153,64,6],[26.6,-21,188,60,0,0,-163,70,14],[27.64,26,91,41,0,0,-21,62,-31],[28.51,1,6,-68,0,1,-91,68,2]);
-   U.wire.value=s(23.36,23.81)*(1-s(25.93,26.62))
+   cam=key([21.54,-8,48,219,65,52,-2,47,0],[23.48,9,85,159,61,112,21,38,0],[24.9,26,103,113,58,112,21,27,0],[26.55,30,104,105,58,112,21,26,0],[27.54,36,104,105,57,111,21,27,0],[28.51,40,103,111,54,83,21,32,0]);
+   U.wire.value=.33*s(23.36,23.81)*(1-s(27.45,28.31))
  }else if(k===5){
-   cam=key([28.51,-1.94,1.73,6,-1.5,1.81,-12,64,0],[29.93,-1.1,1.675,-7.3,-.17,1.55,-26,66,0],[30.5,-1.63,1.622,-12,-1.11,1.64,-22,62,0],[30.82,-.031,1.58,-14.924,5.27,1.57,-18.28,64,0],[31.11,2.43,1.59,-16.91,5.61,1.5,-18.11,66,0],[31.42,5.97,1.53,-17.89,7.46,1.57,-18.04,71,1]);
+   cam=key([28.51,2.01,1.58,-6.73,2.55,2.33,-14,47,0],[29.88,2.13,1.57,-8.4,2.58,2.33,-14.2,44,0],[30.42,2.35,1.53,-10,3.11,1.86,-16.11,45,0],[31.1,2.95,1.56,-12.94,5.21,1.66,-17.99,46,0],[31.42,3.39,1.58,-14.44,5.21,1.62,-18,45,0]);
  }else if(k===6){
-   const z=6-dt*8.51;
-   cam=[.041*Math.sin(dt*7),1.53+.031*Math.sin(dt*9),z,0,1.55,z-9,74,1.13*Math.sin(dt*4)];
-   U.rush.value=Math.max(U.rush.value,.16)
+   const a=s(31.42,34.62);
+   cam=[.096-.096*a,1.51+.009*Math.sin(a*13),3.78-a*1.45,-.43+.5*a,1.6+.11*a,-.81-a*3.8,42,0];
  }else if(k<10){
-   const a=dt*53;
-   cam=[.026*Math.sin(t*11),-.61,-a,0,-.64,-a-10,k===9?72:70,k===9?dt*11:1.28*Math.sin(t*5)];
-   U.rush.value=Math.max(U.rush.value,.21)
+   const a=dt*(k===7?18:12);
+   cam=[.026*Math.sin(t*11),-.61,-a,0,-.64,-a-10,k===9?54:52,0];
+   U.rush.value=Math.max(U.rush.value,.034)
  }else {
-   U.blackout.value=s(46.46,46.97);
-   cam=key([41.65,7,5,50,0,7,-29,72,6],[42.65,1,3.6,31,0,7.56,-29,54,0],[43.7,-3,2.2,29,0,8.44,-29,52,1.7],[44.68,6,8,28,0,7,-29,54,0],[45.89,18,18,31,0,7,-28,56,1],[46.61,31,42,49,0,0,-21,57,0],[47.35,12,110,84,0,0,-28,60,-1],[48.87,1,87,47,0,0,-9,51,0],[50.32,0,58,51,0,1,-24,57,0],[51.46,2.6,9.6,20,0,1,-2,48,0],[52.3,2.34,1.79,5,0,.86,.18,43,0],[53.56,2.53,1.628,2.883,-.05,.773,.314,39,0],[54.9,1.885,1.35,2.131,-.066,.79,.303,40,0],[55.63,1.043,1.46,1.43,.032,.871,.192,41,0],[56.53,.398,1.247,.739,-.123,.87,-.112,40,0],[57.04,-.035,1.019,.412,-.15,.88,-.137,36,0],[57.52,-.147,.944,.243,-.149,.882,-.137,35,0],[57.84,-.149,.939,.221,-.149,.882,-.137,35,0]);
+   U.blackout.value=[46.55,46.69,46.83].reduce((a,j)=>a+s(j,j+.083)/3,0);
+   if(t<51.46){
+     cam=key([41.65,2.8,1.72,38,0,7,-28,43,0],[44.95,.36,1.64,35,0,7,-28,41,0],[48.8,.36,1.64,35,0,7,-28,41,0],[49.62,.31,2.33,29,0,4.09,-28.31,29,0],[51.46,.22,3.41,-12,.22,4.09,-26.18,18,0]);
+   }else if(t<53.8){
+     cam=key([51.46,1.04,1.32,-.43,.198,1.156,-.13,31,0],[52.45,.945,1.24,-.369,-.039,1.067,.24,34,0],[53.8,.79,1.19,-.26,-.178,1.078,.36,31,0]);
+   }else if(t>=55.03&&t<55.434){
+     cam=[-.146,.967,.321,-.101,.777,.013,29,0];
+   }else{
+     cam=key([53.8,.386,1.283,.817,-.149,.892,-.102,34,0],[55.44,.151,1.108,.49,-.145,.871,-.112,31,0],[56.16,-.04,1.026,.357,-.149,.884,-.137,30,0],[57.04,-.135,.98,.307,-.149,.882,-.137,29,0],[57.84,-.149,.939,.221,-.149,.882,-.137,29,0]);
+   }
  }
  return {cam,k};
 }
@@ -124,6 +129,29 @@ void main(){
    glass=rim*exp(-abs(edge-.86)*16.)*max(0.,droplet.y/radius);
  }
  vec3 c=texture2D(img,coord).rgb;
+ // Horizon occlusion over a metric neighbourhood. Reject depth discontinuities.
+ float focusZ=depthAt(tex);
+ if(focusZ>.05&&focusZ<15.&&intro<.01){
+   float ao=0.;
+   for(int i=0;i<6;i++){
+     float angle=float(i)*1.04719755+.33;
+     vec2 offset=vec2(cos(angle),sin(angle))*clamp(34./focusZ,2.5,13.)/res;
+     float gap=focusZ-depthAt(tex+offset);
+     ao+=smoothstep(.003,.065,gap)*(1.-smoothstep(.093,.35,gap));
+   }
+   c*=1.-.047*ao;
+ }
+ // Height-dependent atmospheric extinction sampled along exterior sightlines.
+ if(rain>.5&&intro<.2){
+   vec3 ray=orientation*vec3((tex*2.-1.)*lens.xy,-1.);
+   float limit=min(focusZ,280.);
+   float density=0.;
+   for(int j=0;j<4;j++){
+     vec3 pos=eye+ray*(float(j)+.5)*limit*.25;
+     density+=exp(-max(pos.y,0.)*.023)*(.27+.34*cloud(pos.xz*.026+sec*.018));
+   }
+   c=mix(c,vec3(.18,.198,.249),1.-exp(-density*limit*.00094));
+ }
  if(rush>.01){
    for(int i=1;i<12;i++){
     c+=texture2D(img,coord-d*float(i)*rush*.0135).rgb;
@@ -183,7 +211,11 @@ void main(){
      c=mix(c,pane,smoothstep(0.,1.,inset));
    }
  }
- c=pow(max(vec3(0.),c),vec3(.973));
+ // ACES fitted curve, with the authored display-space palette linearized first.
+ vec3 lin=pow(max(c,vec3(0.)),vec3(2.2))*.94;
+ vec3 filmic=clamp(lin*(2.51*lin+.03)/(lin*(2.43*lin+.59)+.14),0.,1.);
+ c=mix(max(c,vec3(0.)),pow(filmic,vec3(1./2.2)),.51);
+ c=pow(c,vec3(.939));
  c*=1.056-.75*r*r;
  c+=.022*(h(gl_FragCoord.xy+vec2(sec,0.))-.5);
  gl_FragColor=vec4(c,1.);
@@ -248,7 +280,7 @@ export function createFilm(renderer,enter,exit){
  }
  function size(){
    const w=innerWidth,h=innerHeight;
-   const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(1750000/(w*h)));
+   const scale=Math.min(devicePixelRatio,1.5,Math.sqrt(2073600/(w*h)));
    const x=Math.round(w*scale),y=Math.round(h*scale);
    frameOut.setSize(x,y);mirror.setSize(Math.floor(x*.56),Math.floor(y*.56));U.res.value.set(x,y);
    camera.aspect=x/y;ui.size();hold=-1
@@ -256,29 +288,35 @@ export function createFilm(renderer,enter,exit){
  function draw(t){
    if(!live||!data||!prepared||hold===t)return;
    hold=t;
-   let {cam,k}=shot(t);
+   let {cam,k}=shot(t,camera.aspect<1);
    // Keep the first return visible on a portrait screen, too.
    if(U.scan.value>0)U.scan.value*=1-.44*clamp((1.42-camera.aspect)*1.2)*(1-ease((t-2.76)/.45));
    const set=build(k);
    set.animate?.(t);
+   if(k===10&&set.room)set.room.visible=t>=51.46;
+   U.keyDown.value=keyDrop(t);
+   if(k===2||k===5||k===6||k===10)set.world.traverse(m=>m.userData.pose?.(t));
    sky.visible=k<5||k===10;
    if(previous!==set){
      previous=set;scene.clear();scene.add(sky,set.world);if(set.floor)scene.add(set.floor);
-     for(const [i,s] of cache)if(i!==k&&i!==0&&i!==k+1&&!(i<=3&&i>k&&t<14.18)){
+     for(const [i,s] of cache)if(i!==k&&i!==0&&i!==k+1&&!(i<=3&&i>k&&t<15.66666)){
        destroy(s);cache.delete(i)
      }
    }
    U.sec.value=U.clock.value=t;
    camera.position.set(...cam.slice(0,3));camera.lookAt(...cam.slice(3,6));
-   if(k===4&&camera.aspect<1){
-     // Narrow screens need extra rightward travel around the tower corner.
-     const portrait=clamp((1-camera.aspect)*2.4);
-     const aim=(.13*ease((t-21.6)/1.5)+.23*ease((t-23.95)/1.58))*(1-ease((t-25.72)/1.44));
-     camera.rotateY(-portrait*aim);
-   }
    camera.rotateZ(cam[7]*Math.PI/180);
    camera.near=k===10&&t>54?.005:k===2||k===5||k===6?.032:.17;
-   camera.fov=Math.min(108,cam[6]*(camera.aspect<1?(t>54&&t<57.84?1.31:1.34):1));camera.updateProjectionMatrix();
+   if(k===5&&camera.aspect<1){
+     const a=1-ease((t-29.88)/.68);
+     camera.lookAt(lerp(cam[3],2.469,a),lerp(cam[4],2.39,a),lerp(cam[5],-14,a));
+   }
+   camera.fov=k===5&&camera.aspect<1?lerp(72,cam[6]*1.34,ease((t-30)/.6)):k===1?cam[6]:Math.min(108,cam[6]*(camera.aspect<1?(t>54&&t<57.84?1.31:1.34):1));camera.updateProjectionMatrix();
+   if(k===1){
+     camera.projectionMatrix.elements[8]+=.22;
+     camera.projectionMatrix.elements[9]+=.07;
+     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+   }
    if(t>57.05&&t<57.84){
      // End with the screen at the exact fit distance, including portrait mode.
      U.rush.value*=1-ease((t-57.05)/.34);
@@ -287,7 +325,7 @@ export function createFilm(renderer,enter,exit){
      camera.position.lerp(new T.Vector3(-.149,.882+Math.sin(.157)*fit,-.137+Math.cos(.157)*fit),d);
      camera.lookAt(-.149,.882,-.137);
    }
-   if(t>=51.8&&t<57.84)set.display?.(monitor,t);
+   if(t>=51.46&&t<57.84)set.display?.(monitor,t);
    if(set.floor){
      set.floor.visible=false;set.world.scale.y=-1;U.reflecting.value=1;
      renderer.setRenderTarget(mirror);renderer.render(scene,camera);
@@ -301,7 +339,7 @@ export function createFilm(renderer,enter,exit){
    renderer.setRenderTarget(null);renderer.render(effects,flat);
 
    const readout=k===0?data.hiCount(t<3.64?U.scan.value:1810+(t-3.64)*915):
-                 k===3?data.sweepCount(t<15.26?0:t>17.5?705:U.sweep.value):0;
+                 k===3?data.sweepCount(t<15.66?0:t>17.88?705:U.sweep.value):0;
    ui.draw(t,k,camera,data.count,readout);
    const next=k+1;
    if(!still&&next<times.length&&times[next]-t<2.42&&times[next]>t&&!cache.has(next))build(next)
@@ -339,7 +377,7 @@ export function createFilm(renderer,enter,exit){
  }
  function tick(){
    if(!live||!prepared)return;
-   if(still){draw(hold<0?clamp(Number(new URLSearchParams(location.search).get('frame'))/30,0,62.27):hold);return}
+   if(still){draw(hold<0?T.MathUtils.clamp(Number(new URLSearchParams(location.search).get('frame'))/30,0,62.27):hold);return}
    const t=ui.track.clock();
    if(t>=D){leave();return}
    draw(t)

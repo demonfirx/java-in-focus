@@ -11,17 +11,24 @@ const palette=new Map();
 const color=num=>{if(!palette.has(num))palette.set(num,[num>>16&255,num>>8&255,num&255]);return palette.get(num)};
 export const U={};
 for(const name of ['sec','blackout','wire','heat','rain','reflecting','water','dark','clock','phase','land','storm','rush','flash','sweep','scan','slew','air','intro','mosaic','noiseAmount'])U[name]={value:0};
+U.keyDown={value:0};
 U.echo={value:new T.Vector4(-1,-1,-1,-1)};U.contact={value:0};
 U.phase.value=2;U.res={value:new T.Vector2()};U.mirrorImage={value:null};U.skyTint={value:0};
 const stone=new T.ShaderMaterial({side:T.DoubleSide,uniforms:U,vertexShader:`
 attribute vec4 tint;
 varying vec4 pigment;varying vec3 n,p;
-uniform float sec,scan;
+uniform float sec,scan,keyDown;
 void main(){
  vec3 pt=position;
- if(tint.a==21.&&position.x<0.&&position.y<.84&&position.y>.71){
-   pt.y+=.006*sin(sec*17.+pt.x*175.);
+ if(tint.a==21.){
+   float finger=(1.-smoothstep(.008,.011,abs(pt.x+.056)))*smoothstep(.51,.557,pt.z);
+   pt.y-=.0166*keyDown*finger;
  }
+ if(tint.a==29.){
+   float close=1.-smoothstep(.035,.104,abs(sec-52.47));
+   pt.z-=(1.-close)*.031;
+ }
+ if(tint.a==27.)pt.y-=.0017*keyDown;
  // First the street plan resolves, then the taller volumes emerge.
  if(scan>0.)pt.y=min(pt.y,12.)+max(0.,pt.y-12.)*smoothstep(143.,315.,scan);
  vec4 world=modelMatrix*vec4(pt,1.);
@@ -99,6 +106,8 @@ void main(){
    float r=length(P.xz);
    float ripples=noise(P.xz*2.+sec*.7)*.27+.73;
    c=vec3(.026,.067,.10)*ripples;
+   float caustic=pow(.5+.5*cos(P.x*2.1+sec+4.*noise(P.xz*.71+sec*.33))*cos(P.z*2.-sec*.6),4.);
+   c+=vec3(.04,.11,.14)*caustic;
    c+=vec3(.38,.61,.87)*ripples*(exp(-abs(r-23.)*.76)+.39*exp(-abs(r-12.)*.7));
    c+=vec3(.39,.23,.095)*ripples*exp(-.1*abs(P.x))*(.45+.49*sin(17.*P.z+sec*3.));
  }
@@ -176,6 +185,15 @@ void main(){
    if(k==13.)c=rgb;
  }
  if(k==13.)c=rgb*1.08;
+ if(k==28.)c=vec3(1.,.71,.29)*(.8+.37*noise(P.xy*4.));
+ if(k==29.)c=rgb*vec3(.55,.45,.38);
+ if(k==27.)c=rgb*.65;
+ if(k==30.||k==27.){
+    float occlusion=length((P.xz-vec2(-.115,.032))*vec2(1.,1.7));
+    c=vec3(.225,.234,.268)*(.42+.58*max(0.,N.y))*(.68+.32*smoothstep(.01,.11,occlusion))+.047*high;
+ }
+ if(k==25.)c=rgb*(.58+.3*light);
+ if(k==26.)c=rgb*(.63+light)+.03*high+.027*rim;
  if(k==21.)c=rgb*(.482+.29*light+.23*grit)+vec3(.14,.083,.039)*rim;
  if(k==22.)c=rgb*(.36+.25*light+.08*grit)+.055*rim+rgb*vec3(.18,.25,.41)*max(N.z,0.);
  if(k==3.&&blackout<.1){
@@ -190,6 +208,13 @@ void main(){
    c+=vec3(.96,.674,.455)*exposure*(.077+flank*(.392*bands+.074*line((P.z+P.x)/4.,.013)));
  }
  // A sweep over the actual glass facade and a travelling strip in the train.
+ if(sec>22.8 && sec<28.51 && k==8. && abs(P.z-21.5)<.105&&P.x>50.&&P.x<124.){
+    vec3 source=vec3(65.+5.*smoothstep(23.,27.8,sec),119.-12.*smoothstep(26.71,28.31,sec),-46.);
+    vec3 r=source-cameraPosition;
+    vec3 target=cameraPosition+r*((21.5-cameraPosition.z)/r.z);
+    float d=length(P.xy-target.xy);
+    c+=vec3(1.,.69,.019)*(1.33*exp(-d*d*5.)+.34*exp(-d*.89))*smoothstep(22.8,23.71,sec);
+ }
  if(echo.z>=0. && P.x>49. && P.x<125. && P.z<22.6 && (P.z>16.||(P.x<52.&&P.z>-47.))){
    float band=abs(P.y-(93.+echo.z*38.));
    float on=sin(3.14159*echo.z);
@@ -201,21 +226,42 @@ void main(){
    c+=vec3(.22,.165,.06)*exp(-band*2.5)*(1.-echo.w);
  }
  if(air>0.)c=mix(c,mix(vec3(.235,.161,.157),vec3(.081,.113,.18),blackout),1.-exp(-dist*.000346*air));
+ // Thin-surface transmission, a separate oily highlight and cloth weave.
+ if(k==3.||k==21.){
+   vec3 key=normalize(mix(vec3(-.35,.75,.38),vec3(.45,.37,-.6),blackout));
+   float back=pow(max(0.,dot(-V,key)),4.)*max(0.,dot(-N,key));
+   float wrap=clamp((dot(N,key)+.35)/1.35,0.,1.);
+   c*=.61+.41*wrap;
+   c+=rgb*vec3(.38,.12,.055)*back+.084*high*vec3(1.,.83,.67);
+   c+=.025*(noise(P.xy*670.+P.z*270.)-.5);
+ }
+ if(k==26.)c=rgb*(.32+.66*light)+.041*high+.028*rim;
+ if(k==22.)c+=.018*(noise(P.xy*540.+P.z*93.)-.5)+.028*rim;
+ if(k==17.){
+   float paper=sin(P.y*111.)*.5+.5;
+   c=rgb*(.71+.25*light+.18*noise(P.xy*42.)-.14*paper)+vec3(.055,.016,.004);
+ }
+ if(k==1.&&air<.5)c*=.76;
+ if(k==24.){
+    float city=noise(vec2(P.x*.91-P.z*.59+sec*.44,P.y*.72));
+    c=vec3(.055,.107,.17)+vec3(.16,.155,.14)*smoothstep(.44,.67,city)*.74+vec3(.09,.12,.16)*rim;
+ }
  gl_FragColor=vec4(c,1.);
 }`});
 const commuter=new T.ShaderMaterial({
   side:T.DoubleSide,uniforms:U,fragmentShader:stone.fragmentShader,
   vertexShader:stone.vertexShader.replace("vec3 pt=position;",`
    vec3 pt=position;
-   float time=min(sec,12.1)+max(sec-13.58,0.)-12.1;
-   float beat=7.21*time+modelMatrix[3].x*2.11;
-   float knee=1.-smoothstep(.03,.91,pt.y);
-   float side=sign(pt.x);
-   float stride=sin(beat)*side;
-   float swing=step(.178,abs(pt.x))*smoothstep(.65,.82,pt.y)*(1.-smoothstep(.88,1.35,pt.y));
-   pt.z+=knee*stride*.222-stride*.104*swing+time*.93;
-   pt.y+=.021*(1.-knee)*sin(2.*beat)+.077*knee*max(0.,cos(beat)*side);
-   pt.x+=.012*sin(beat)*smoothstep(.5,1.22,pt.y);
+   float time=sec-12.1;
+   float side=step(0.,pt.x);
+   float phase=fract(.93*time+.5*side+modelMatrix[3].x*.17);
+   float push=smoothstep(.55,1.,phase);
+   float stride=.54-phase+push-.27;
+   float knee=1.-smoothstep(.09,.935,pt.y);
+   float swing=step(.17,abs(pt.x))*smoothstep(.62,.82,pt.y)*(1.-smoothstep(.92,1.36,pt.y));
+   pt.z+=(knee-.58*swing)*stride+.93*time;
+   pt.y+=.017*(1.-knee)*sin(12.56637*phase)+.079*knee*sin(push*3.14159);
+   pt.x+=.015*cos(6.283*phase)*sign(pt.x)*smoothstep(.5,1.1,pt.y);
   `)
 });
 const ground=new T.ShaderMaterial({uniforms:U,vertexShader:`
@@ -225,10 +271,15 @@ void main(){
  vec2 uv=gl_FragCoord.xy/res,xy=p.xz;
  float r=length(cameraPosition-p);
  float puddle=noise(xy*.8)*.44+noise(xy*.18)*.42+noise(xy*5.)*.14;
- float rainClock=sec-clamp(sec-12.1,0.,1.5);
- float d=(noise(xy*vec2(3.,25.)+rainClock*.7)-.5)*mix(.019,.038,step(41.,sec))*water;
+ float rainClock=sec;
+ float d=(noise(xy*vec2(3.,25.)+rainClock*.7)-.5)*mix(.009,.028,step(41.,sec))*water;
  d+=(puddle-.5)*.016;
- vec2 q=uv+vec2(mix(.33,.81,step(41.,sec)),1.)*d;
+ vec2 slope=vec2(noise(xy*35.),noise(xy.yx*51.))-.5;
+ float wetArea=1.-smoothstep(.52,1.28,length((xy-vec2(.26,1.5))*vec2(.68,1.)));
+ float rough=mix(.7,.09,wetArea)*water;
+ vec3 normal=normalize(vec3(slope.x*rough,1.,slope.y*rough));
+ float fres=pow(1.-clamp(dot(normal,normalize(cameraPosition-p)),0.,1.),5.);
+ vec2 q=uv+rough*slope*.012+vec2(mix(.33,.81,step(41.,sec)),1.)*d;
  // Two small ripples from the projected coordinate of the reflected dot.
  float wake=0.;
  if(echo.x>=0.||echo.y>=0.){
@@ -245,7 +296,7 @@ void main(){
  }
  vec3 reflection=texture2D(mirrorImage,q).rgb*.4;
  for(int i=1;i<=3;i++){
-   vec2 delta=vec2(0.,float(i)*(.0029+.0016*water));
+   vec2 delta=vec2(0.,float(i)*(.00095+.0042*rough));
    reflection+=(texture2D(mirrorImage,q+delta).rgb+texture2D(mirrorImage,q-delta).rgb)*.1;
  }
  vec2 tile=xy*mix(1.55,.83,water);
@@ -271,6 +322,14 @@ void main(){
    color+=vec3(.238,.071,.032)*shoulder*(.5+.5*sin(xy.y*1.1));
    color+=vec3(.038,.026,.018)*cos(xy.x*1.73+xy.y*.17);
    color+=.12*(1.-smoothstep(.046,.065,abs(abs(xy.x)-5.89)))*(1.-smoothstep(.71,.73,fract(xy.y*.26)));
+ }
+ if(sec>9.19&&sec<15.67){
+    shine=mix(shine,.93,wetArea)*(.69+.23*fres);
+    float wet=length(xy-vec2(.26,1.5)+.015*slope);
+    float found=smoothstep(11.96,12.99,sec);
+    color+=vec3(1.,.7,.004)*found*(1.4*exp(-wet*wet*880.)+.23*exp(-wet*13.));
+    float ao=length((xy-vec2(-1.16,1.62)-vec2(.221,.897)*(sec-12.1))*vec2(1.6,1.1));
+    color*=1.-.8*exp(-ao*ao*6.);
  }
  color+=vec3(.28,.201,.097)*wake;
  color+=reflection*shine*(1.-.42*blackout);
@@ -298,6 +357,13 @@ void main(){
    vec2 a=abs(xy)-vec2(.421,.282);
    color*=1.-.73*exp(-60.*length(a));
  }
+ if(sec>11.5&&sec<15.67){
+   vec2 hot=xy-vec2(.26,1.5)+.008*slope;
+   hot.y*=.43;
+   float radius=length(hot);
+   float fadeIn=smoothstep(12.08,12.96,sec);
+   color=mix(color,vec3(1.22,.79,.023),fadeIn*(1.-smoothstep(.021,.031,radius)));
+ }
  color+=.011*(hash(gl_FragCoord.xy)-.5);
  gl_FragColor=vec4(color,1.);
 }`});
@@ -322,7 +388,8 @@ export function atmosphere(){
 }
 const tmp=new T.Object3D(),pt=new T.Vector3(),nrm=new T.Matrix3();
 export function set(name,wet=false){
- seed=1923;
+ // A nested garment, head or walker must not reseed the whole street.
+ if(name!=='performer'&&name!=='portrait'&&name!=='pedestrian')seed=1923;
  const world=new T.Group();world.name=name;
  let xyz=[],norm=[],col=[],indices=[];
  const chunks=[];
@@ -345,7 +412,13 @@ export function set(name,wet=false){
      pt.fromBufferAttribute(a,i).applyMatrix4(tmp.matrix);
      xyz.push(pt.x,pt.y,pt.z);
      pt.fromBufferAttribute(b,i).applyMatrix3(nrm).normalize();norm.push(pt.x,pt.y,pt.z);
-     col.push(tint[0],tint[1],tint[2],k);
+     const py=a.getY(i),pz=a.getZ(i),px=Math.abs(a.getX(i));
+     if(k===3&&a.count===4305&&pz>.077){
+       const lip=Math.exp(-((px/.023)**4+((py+.061)/.0063)**2));
+       const lid=Math.exp(-(((px-.032)/.019)**2+(py/.010)**2));
+       const cheek=Math.exp(-(((px-.043)/.026)**2+((py+.027)/.021)**2));
+       col.push(tint[0]*(1-.18*lip-.25*lid),tint[1]*(1-.49*lip-.38*lid-.108*cheek),tint[2]*(1-.17*lip-.31*lid-.05*cheek),k)
+     }else col.push(tint[0],tint[1],tint[2],k);
    }
    const ix=shape.index;
    for(let i=0;i<(ix?ix.count:a.count);i++)indices.push(offset+(ix?ix.getX(i):i));
@@ -394,7 +467,20 @@ export function set(name,wet=false){
  function walker(actor,x,z,angle){
    const group=actor.finish().world;
    group.position.set(x,0,z);group.rotation.y=angle;
-   group.traverse(part=>{if(part.isMesh){part.material=commuter;part.frustumCulled=false}});
+   const body=group.children[0];
+   for(const part of body.children){
+     if(part.isMesh&&part.material.transparent)continue;
+     if(part.isMesh){part.material=commuter;part.frustumCulled=false}
+     else{
+       const base=part.position.clone();
+       part.userData.pose=t=>{
+         const time=t-12.1;
+         part.position.z=base.z+.93*time;
+         part.position.y=base.y+.017*Math.sin(4*Math.PI*(.93*time+x*.17));
+         part.rotation.x=.051+.17*Math.exp(-((time+1)**2)*1.13);
+       }
+     }
+   }
    world.add(group)
  }
  function finish(){bake();return {world,floor}}
