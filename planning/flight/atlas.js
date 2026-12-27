@@ -182,7 +182,11 @@ function receive(msg){
    canvas.dataset.ready=slug;canvas.removeAttribute('aria-busy');
    performance.mark('atlas-'+slug);
    requestAnimationFrame(()=>{if(serial===pending)preview.classList.remove('show')});
-   warm(names[(names.indexOf(slug)+1)%names.length],false);
+   const next=names[(names.indexOf(slug)+1)%names.length];
+   warm(next,false);
+   if(slug==='monas'&&!/2g|3g/.test(navigator.connection?.effectiveType)){
+     setTimeout(()=>{if(id===slug&&wanted===slug&&!film.active)warm(next)},650)
+   }
    return
  }
  if(type!=='loaded')return;
@@ -203,17 +207,36 @@ function receive(msg){
  document.body.classList.remove('arriving');
 }
 let wanted='';
-const hints=new Set();
-function hint(url,rel){
- if(hints.has(url)||location.protocol==='file:')return;
- hints.add(url);const tag=document.createElement('link');
- tag.rel=rel;tag.href=url;
- tag.fetchPriority='low';document.head.append(tag)
-}
+// Decode the next still ahead of time. Every destination also has an instant
+// thumbnail in the atlas bundle, even if the connection stalls between places.
+const images=new Map(),hints=new Set();
 function warm(slug,modelToo=true){
  if(cached.has(slug)||navigator.connection?.saveData)return;
- hint('flight/view-'+slug+'.webp','prefetch');
- if(modelToo)hint('flight/models/'+slug+'.js','prefetch')
+ if(!images.has(slug)){
+   const img=new Image();img.decoding='async';img.fetchPriority='low';
+   img.src='flight/view-'+slug+'.webp';images.set(slug,img)
+ }
+ if(!modelToo||hints.has(slug)||location.protocol==='file:')return;
+ hints.add(slug);
+ const tag=document.createElement('link');
+ tag.rel='prefetch';tag.href='flight/models/'+slug+'.js';
+ tag.fetchPriority='low';document.head.append(tag)
+}
+function previewSite(slug){
+ const path='flight/view-'+slug+'.webp';
+ const token=pending,mini=window.atlasStills?.[slug];
+ const image=images.get(slug);
+ if(preview.getAttribute('src')!==path||!preview.naturalWidth){
+   preview.src=image?.naturalWidth?path:(mini||path);
+ }
+ preview.classList.add('show');
+ if(preview.getAttribute('src')!==path&&!navigator.connection?.saveData){
+   const next=image||new Image();images.set(slug,next);
+   if(!image)next.src=path;
+   next.decode().then(()=>{
+     if(pending===token&&preview.classList.contains('show'))preview.src=path
+   }).catch(()=>{})
+ }
 }
 function request(slug,encoded){
  send({type:'load',slug,serial:pending,encoded,params:sites[slug],
@@ -237,10 +260,7 @@ function load(slug){
  notice.hidden=true;
  showShots(false);
  if(cached.has(slug))preview.classList.remove('show');
- else{
-   preview.src='flight/view-'+slug+'.webp';
-   preview.classList.add('show');
- }
+ else previewSite(slug);
  document.body.classList.remove('arriving');
  $('h1').textContent=sites[slug][0];$('#tag').textContent=sites[slug][1];
  $('#what').textContent=sites[slug][11];$('#value').textContent=sites[slug][12];

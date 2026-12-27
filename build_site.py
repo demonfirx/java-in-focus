@@ -1,5 +1,5 @@
 """Put the website together from webpage/ and the rendered pictures. python build_site.py"""
-import json, math, pathlib, shutil
+import base64, io, json, math, pathlib, shutil
 from html import escape as h
 from PIL import Image
 from webpage.content import W, S, REPO
@@ -76,6 +76,15 @@ for file in ("index.html", "peta.html", "peta.css", "peta.js", "places.js",
     content = source.read_text(encoding="utf-8-sig")
     content = content.replace("../../docs/", "../").replace("../docs/", "./")
     if file == "flight/explore.js":
+        # Small in-bundle stand-ins keep every switch independent of the network.
+        previews = {}
+        for slug in IDS:
+            with Image.open(OUT / "flight" / f"view-{slug}.webp") as still:
+                still.thumbnail((352, 198), Image.Resampling.LANCZOS)
+                stream = io.BytesIO()
+                still.save(stream, format="WEBP", quality=57)
+                previews[slug] = "data:image/webp;base64," + base64.b64encode(stream.getvalue()).decode("ascii")
+        content = "if(typeof window!=='undefined')window.atlasStills=" + json.dumps(previews) + ";\n" + content
         # Three.js bundles GLSL shader strings with trailing tabs.
         content = "\n".join(line.rstrip() for line in content.split("\n"))
     destination.write_text(content, encoding="utf8")

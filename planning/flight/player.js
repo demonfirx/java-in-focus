@@ -6,7 +6,7 @@
  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
  const connection=navigator.connection;
  const light=connection?.saveData||/2g|3g/.test(connection?.effectiveType)||connection?.downlink<5.5;
- const atlas=base.replace('survey.js','explore.js');
+ const atlas=document.currentScript.src.replace('player.js','explore.js');
  const slug=()=>location.hash.slice(1).split('?')[0];
  const destinations=['monas','borobudur','prambanan','toraja','toba','padar','kelimutu'];
  let active=false,loaded=false,manual=false,level=1,timer,tip,context,gain,version=0,aspect='';
