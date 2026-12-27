@@ -1,6 +1,6 @@
 // The film set uses Y up, forward toward negative Z, in metres.
 import * as T from 'three';
-import {noise,sky} from './look.js';
+import {noise} from './look.js';
 const up=new T.Vector3(0,1,0);
 export const V=(...xyz)=>new T.Vector3(...xyz);
 let seed=41;
@@ -10,18 +10,20 @@ const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(.5,10,8),pole=new T.C
 const palette=new Map();
 const color=num=>{if(!palette.has(num))palette.set(num,[num>>16&255,num>>8&255,num&255]);return palette.get(num)};
 export const U={};
-for(const name of ['sec','blackout','wire','heat','rain','reflecting','water','dark','clock','phase','land','storm','rush','flash','scan','slew','air','intro','mosaic','noiseAmount'])U[name]={value:0};
+for(const name of ['sec','blackout','wire','heat','rain','reflecting','water','dark','clock','phase','land','storm','rush','flash','sweep','scan','slew','air','intro','mosaic','noiseAmount'])U[name]={value:0};
 U.echo={value:new T.Vector4(-1,-1,-1,-1)};U.contact={value:0};
 U.phase.value=2;U.res={value:new T.Vector2()};U.mirrorImage={value:null};U.skyTint={value:0};
 const stone=new T.ShaderMaterial({side:T.DoubleSide,uniforms:U,vertexShader:`
 attribute vec4 tint;
 varying vec4 pigment;varying vec3 n,p;
-uniform float sec;
+uniform float sec,scan;
 void main(){
  vec3 pt=position;
  if(tint.a==21.&&position.x<0.&&position.y<.84&&position.y>.71){
    pt.y+=.006*sin(sec*17.+pt.x*175.);
  }
+ // First the street plan resolves, then the taller volumes emerge.
+ if(scan>0.)pt.y=min(pt.y,12.)+max(0.,pt.y-12.)*smoothstep(143.,315.,scan);
  vec4 world=modelMatrix*vec4(pt,1.);
  p=world.xyz;n=mat3(modelMatrix)*normal;pigment=tint;
  gl_Position=projectionMatrix*viewMatrix*world;
@@ -35,6 +37,9 @@ void main(){
  vec3 N=normalize(n);N.y*=1.-2.*reflecting;
  vec3 V=normalize(cameraPosition-P);
  float dist=length(cameraPosition-P);
+ // Leave the ground in the depth buffer while a foreground building is
+ // outside the wave. Its unlit top must not erase blocks behind it.
+ if(scan>0.&&P.y>1.&&length(P.xz)>scan+33.)discard;
  vec3 L=normalize(vec3(.46,.74,.34));
  float light=max(dot(L,N),0.);
  float rim=pow(clamp(1.-abs(dot(N,V)),0.,1.),3.);
@@ -73,10 +78,30 @@ void main(){
    c=rgb*(.55+.26*light+.2*grit)+.046*rim;
    c+=face*(.87*lamp*mix((.045+on*.81)*pane,.049+f*.071,far)*power+.043*grid);
    c+=vec3(.16,.075,.031)*exp(-P.y*.16);
-   c+=wire*(grid*vec3(.234,.444,.602)+vec3(.011,.044,.055))*(.15+.85*face);
+   float ducts=line(cell.x*.119,.021);
+   float ribbon=line(P.y/11.,.029);
+   float reflection=noise(vec2(.061*x,P.y*.033))*.041+.043*pow(max(0.,1.-abs(dot(V,N))),2.);
+   c+=face*vec3(.43,.52,.91)*(reflection+.053*hash(floor(cell*vec2(.09,.23))));
+   c+=vec3(.075,.039,.028)*exp(-abs(P.y-8.)*.24);
+   c+=wire*(1.-.92*smoothstep(97.,144.,P.y-25.*(sec-24.47)))*(1.-smoothstep(236.,490.,dist))*(grid*vec3(.34,.607,.8)+vec3(.036,.104,.141)*ducts+.43*ribbon*vec3(.49,.85,1.))*(.15+.85*face);
+   if(wire>0.){
+     float stack=1.-smoothstep(97.,144.,P.y-25.*(sec-24.47));
+     c=mix(c,c*vec3(1.2,1.06,.89)+vec3(.077,.034,.013)*face,wire*(1.-stack));
+   }
    if(heat>0.)c=mix(c,vec3(.108,.052,.166)+.18*grid*vec3(.63,.32,.69)+rim*.09,heat);
  }
- if(k==9.)c=rgb*(.8+grit*.25);
+ if(k==9.){
+   c=rgb*(.8+grit*.25);
+   float bulbs=exp(-.12*abs(abs(P.x)-16.))*smoothstep(52.,108.,abs(P.z));
+   c+=vec3(.294,.181,.097)*bulbs*(.65+.34*cos(P.z*.449));
+ }
+ if(k==23.){
+   float r=length(P.xz);
+   float ripples=noise(P.xz*2.+sec*.7)*.27+.73;
+   c=vec3(.026,.067,.10)*ripples;
+   c+=vec3(.38,.61,.87)*ripples*(exp(-abs(r-23.)*.76)+.39*exp(-abs(r-12.)*.7));
+   c+=vec3(.39,.23,.095)*ripples*exp(-.1*abs(P.x))*(.45+.49*sin(17.*P.z+sec*3.));
+ }
  if(k==10.)c=rgb*(.9+.13*grit);
  if(k==19.){
    // Segment joints, damp concrete and bolt recesses inside the tunnel.
@@ -122,9 +147,9 @@ void main(){
  }
 
  if(k==11.){
-   float lightWell=.5+.5*cos(P.x*2.585);
+   float lightWell=.5+.5*cos(P.x*1.08);
    float patina=noise(P.xy*vec2(.6,.17));
-   c=rgb*(.77+.14*grit+.14*patina+.6*lightWell*exp(-P.y*.176));
+   c=rgb*(.571+.077*grit+.056*patina+.293*lightWell*exp(-P.y*.13));
    c*=1.-.28*line(P.y*1.54,.036)*step(6.75,abs(P.x));
    c+=vec3(.09,.085,.076)*rim;
  }
@@ -157,11 +182,12 @@ void main(){
    float wrap=.7+.38*max(dot(N,vec3(.46,.617,-.56)),0.);
    c=c*wrap+vec3(.099,.046,.018)*rim;
  }
- float radius=length(P.xz);
- if(scan>0.){
-   float edge=scan-radius;
-   if(edge<0.)discard;
-   c+=vec3(1.,.45,.185)*(exp(-edge/56.)+.5*exp(-edge/290.)*(line(P.y/3.4,.024)+.19));
+ if(scan>0.&&k==8.){
+   float age=max(0.,scan-length(P.xz));
+   float exposure=exp(-age*.0024)*(1.-smoothstep(290.,531.,age))*(1.-smoothstep(3.15,3.53,sec));
+   float bands=1.-smoothstep(.055,.14+fwidth(P.y/3.45)*.62,abs(fract(P.y/3.45+.5)-.5));
+   float flank=1.-abs(N.y);
+   c+=vec3(.96,.674,.455)*exposure*(.077+flank*(.392*bands+.074*line((P.z+P.x)/4.,.013)));
  }
  // A sweep over the actual glass facade and a travelling strip in the train.
  if(echo.z>=0. && P.x>49. && P.x<125. && P.z<22.6 && (P.z>16.||(P.x<52.&&P.z>-47.))){
@@ -174,7 +200,7 @@ void main(){
    float band=abs(depth-(1.+echo.w*14.));
    c+=vec3(.22,.165,.06)*exp(-band*2.5)*(1.-echo.w);
  }
- if(air>0.)c=mix(c,mix(vec3(.22,.151,.157),vec3(.081,.113,.18),blackout),1.-exp(-dist*.00046*air));
+ if(air>0.)c=mix(c,mix(vec3(.235,.161,.157),vec3(.081,.113,.18),blackout),1.-exp(-dist*.000346*air));
  gl_FragColor=vec4(c,1.);
 }`});
 const commuter=new T.ShaderMaterial({
@@ -200,9 +226,9 @@ void main(){
  float r=length(cameraPosition-p);
  float puddle=noise(xy*.8)*.44+noise(xy*.18)*.42+noise(xy*5.)*.14;
  float rainClock=sec-clamp(sec-12.1,0.,1.5);
- float d=(noise(xy*vec2(3.,25.)+rainClock*.7)-.5)*.019*water;
+ float d=(noise(xy*vec2(3.,25.)+rainClock*.7)-.5)*mix(.019,.038,step(41.,sec))*water;
  d+=(puddle-.5)*.016;
- vec2 q=uv+vec2(.33,1.)*d;
+ vec2 q=uv+vec2(mix(.33,.81,step(41.,sec)),1.)*d;
  // Two small ripples from the projected coordinate of the reflected dot.
  float wake=0.;
  if(echo.x>=0.||echo.y>=0.){
@@ -246,12 +272,12 @@ void main(){
    color+=vec3(.038,.026,.018)*cos(xy.x*1.73+xy.y*.17);
    color+=.12*(1.-smoothstep(.046,.065,abs(abs(xy.x)-5.89)))*(1.-smoothstep(.71,.73,fract(xy.y*.26)));
  }
- color+=vec3(.81,.53,.08)*wake;
+ color+=vec3(.28,.201,.097)*wake;
  color+=reflection*shine*(1.-.42*blackout);
- color+=blackout*vec3(.049,.059,.079)*(.68+puddle);
+ color+=blackout*vec3(.049,.059,.079)*(.68+puddle)*(1.-.64*smoothstep(22.,120.,r));
  if(blackout>.0){
    float lamp=length((xy-vec2(.12,-.26))*vec2(1.,1.33));
-   color+=blackout*vec3(.38,.192,.073)*exp(-lamp*.79);
+   color+=blackout*vec3(.329,.195,.114)*exp(-lamp*.82);
  }
  if(water<.5&&dark<.5){
    color*=.66+.34*smoothstep(.15,.72,abs(xy.x));
@@ -267,7 +293,7 @@ void main(){
  }
 
  color+=vec3(.132,.103,.075)*smoothstep(12.,50.,r)*(1.-dark*.59);
- color+=vec3(.54,.36,.2)*exp(-length(xy-vec2(.4,-.11))*1.45)*blackout;
+ color+=vec3(.344,.258,.175)*exp(-length(xy-vec2(.4,-.11))*1.36)*blackout;
  if(blackout>.5){
    vec2 a=abs(xy)-vec2(.421,.282);
    color*=1.-.73*exp(-60.*length(a));
@@ -277,7 +303,20 @@ void main(){
 }`});
 const dome=new T.ShaderMaterial({uniforms:U,side:T.BackSide,depthWrite:false,depthTest:false,
 vertexShader:'varying vec3 dir;void main(){dir=vec3(position.x,position.z,position.y);vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
-fragmentShader:sky.replace('uniform float clock','uniform float blackout,clock').replace('vec4(c,1.)','vec4(c*vec3(.77,.79,.8)*(1.-blackout*.72),1.)')});
+fragmentShader:noise+`
+uniform float blackout,clock;
+varying vec3 dir;
+void main(){
+ vec3 r=normalize(dir);
+ float el=abs(r.z);
+ vec2 p=(r.xy/(el+.078)+vec2(.009*clock,0.))*.84;
+ float n=noise(p)*.46+noise(p*2.78)*.28+noise(p*6.8)*.15+noise(p*13.5)*.075+noise(p*32.)*.035;
+ vec3 horizon=vec3(.245,.145,.138)+vec3(.27,.079,.014)*exp(-el*63.)*(.55-.52*r.x);
+ vec3 c=mix(horizon,vec3(.028,.032,.074),smoothstep(.0,.29,el));
+ c+=vec3(.337,.213,.172)*(n-.34)*exp(-el*2.5);
+ c*=1.-.37*smoothstep(.44,.68,n);
+ gl_FragColor=vec4(c*(1.-blackout*.74),1.);
+}`});
 export function atmosphere(){
  const sky=new T.Mesh(cube,dome);sky.frustumCulled=false;sky.renderOrder=-90;return sky
 }

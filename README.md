@@ -32,6 +32,8 @@ The story has its own sets. Four OpenStreetMap extracts supply detailed footprin
 - `cues.json` shares the timing of sound effects and visual accents. Watch the two rings under the lanterns at 13.44 and 13.64 seconds. The scanner then crosses the SCBD tower and pulses five times down the carriage aisle. The keys at the desk draw the route on screen.
 - `backing.py` blends two instrumental estimates of the original stereo mix. `foley.py` adds stereo rain, passing trains, scanner returns, switching relays and keystrokes. `voice.py` brings out sustained notes and reprises a two-beat phrase from the tunnel during the city shots. It keeps dialogue in the centre, adds short wall reflections underground and lowers the backing under whispers.
 - Run `node tests/jakarta.cjs` with `ATLAS_URL` set to the site root including the trailing slash to check the script, mobile layout and cinematic transitions.
+- `planning/flight/sweep.js` reconstructs visible positions from the WebGL depth buffer and camera lens. The amber front starts at Bundaran HI. The blue front sweeps the roofs and streets of Melawai. Counters use the mean vertex position of each mapped footprint in the active district.
+- Run `node tests/sweep.cjs` with the same `ATLAS_URL` to check the rendered opening and both scans in Chrome. Inspect [frame 84](https://demonfirx.github.io/seven-wonders-indonesia/?frame=84) for Bundaran HI and [frame 484](https://demonfirx.github.io/seven-wonders-indonesia/?frame=484) for Melawai.
 - For camera checks, use `?frame=390` for the 13-second mark at 30 fps, or `?at=12.9` to enter the moving scene. These are reference timestamps. Actual display frame rate depends on the browser.
 
 ### Rebuild or check the sound

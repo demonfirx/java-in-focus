@@ -50,7 +50,10 @@ export function person(s,x,z,angle,options={}){
    ball(k*.029,hy-.017,hz+.088,.029,.012,.018,0x392725);
    ball(k*.03,hy-.016,hz+.096,.005,.006,.007,0xb3967a);
  }
- ball(0,hy-.023,hz-.074,.166,.174,.089,dark);
+ if(code){
+   shape(hair,0,hy+.004,hz-.063,.836,.751,.63,dark,0,-.21);
+   for(let j=-5;j<=5;j++)line([j*.014,hy+.036,hz-.111+Math.abs(j)*.006],[j*.013,hy-.047-.01*Math.cos(j*1.88),hz-.09+Math.abs(j)*.005],.011,0x11101a);
+ }else ball(0,hy-.023,hz-.074,.166,.174,.089,dark);
  if(rand()<.38&&!code)ball(0,hy-.11,hz-.086,.211,.39,.132,dark);
  for(const a of [-1,1]){
    ball(a*.086,hy-.025,hz,.032,.065,.036,skin,3);
@@ -70,7 +73,12 @@ export function person(s,x,z,angle,options={}){
      line([k*.102,hy+.019,hz],[k*.071,hy+.162,hz-.029],.014,0x292c39,2);
    }
    line([-.076,hy+.162,hz-.029],[.076,hy+.162,hz-.029],.013,0x202737);
-   ball(0,base+.414,-.084,.441,.245,.205,0x1f2a3e,22);
+   // Two sloping seams follow the back of the jacket into a folded collar.
+   shape(jacket,0,base+.443,lean-.031,.69,.153,.513,0x202d45,22,.22);
+   for(let k of [-1,1]){
+     line([0,base+.371,-.029],[k*.158,base+.414,.032],.0042,0x324259,22);
+     line([k*.128,base+.458,.068],[k*.169,base+.332,.028],.003,0x435169,22)
+   }
    for(let k of [-1,1])line([k*.153,base+.454,lean+.107],[k*.122,base+.276,.183],.003,0x7c8894,22)
  }
  const stride=seat||options.walk?0:rand()*.206;

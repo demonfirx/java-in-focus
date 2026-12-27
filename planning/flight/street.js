@@ -267,15 +267,15 @@ export function square(data){
  for(const side of [-1,1]){
    box(0,14.14,-36+side*3.73,96,.42,9,roof,4,0,side*.544);
    for(let i=0;i<16;i++){
-     const x=side*(8.21+i*2.43);
+     const x=side*(8.98+i*2.96);
      if(x>46||x< -46)continue;
      for(const y of [3.23,8.95]){
-       box(x,y,-29.34,1.825,3.42,.315,0x13191a);
+       box(x,y,-29.34,1.825,3.42,.315,i%3===0?0x7f6540:0x171a16);
        for(const sign of [-1,1])box(x+sign*.736,y,-29.137,.428,3.37,.114,0x173127);
        box(x,y,-29.108,.062,3.41,.078,0xbaa071,11);
        for(let j=-2;j<3;j++)box(x,y+j*.582,-29.084,1.03,.047,.061,0xbaad8e,11)
      }
-     if(i%5===1){
+     if(i%4===1){
        box(x,13.81,-29.73,2.24,2.38,1.87,trim,11);
        box(x,13.89,-28.766,1.128,1.73,.142,0x231c19);
        for(let k of [-1,1])box(x+k*.68,15.114,-29.73,1.85,.155,2.12,roof,0,0,0,-k*.44)
@@ -300,7 +300,7 @@ export function square(data){
  }
  cyl(0,17.85,-35.3,2.1,3.73,cream,11);
  for(let i=0;i<12;i++){
-   const a=i*Math.PI/6;box(Math.sin(a)*2.08,17.94,-35.3+Math.cos(a)*2.08,.73,2.49,.26,0xb38148,1,a)
+   const a=i*Math.PI/6;box(Math.sin(a)*2.08,17.94,-35.3+Math.cos(a)*2.08,.73,2.49,.26,0x815e34,1,a)
  }
  solid(new T.ConeGeometry(2.8,3.25,14),0,21.17,-35.3,1,1,1,roof,4);
  cyl(0,23.88,-35.3,.06,3.37,0xcfac76,2);
@@ -312,7 +312,7 @@ export function square(data){
  // Slatted shutters and a clock on the old town hall.
  for(let k of [-1,1]){
    for(let i=0;i<16;i++){
-     const x=k*(8.21+i*2.43);
+     const x=k*(8.98+i*2.96);
      if(Math.abs(x)>46)continue;
      for(let y of [3.23,8.95]){
        for(let q of [-1,1])box(x+.765*q,y,-29.045,.422,3.278,.08,0x265447,20);

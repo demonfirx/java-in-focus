@@ -1,4 +1,5 @@
 // Jakarta night sequence. Shots are keyed to the 30 fps reference.
+import {weather} from './sweep.js';
 import * as T from 'three';
 import {U,atmosphere,destroy} from './studio.js';
 import {city,districts} from './district.js';
@@ -19,6 +20,7 @@ function shot(t){
  let cam;
  // eye, look target, vertical lens, roll (degrees)
  const key=(...points)=>{
+   if(points.some(p=>p.length!==points[0].length))throw Error('Inconsistent shot keys at '+points[0][0]);
    const b=points.findIndex(p=>t<=p[0]);
    if(b<=0)return points[b<0?points.length-1:0].slice(1);
    const a=points[b-1],c=points[b],w=u(a[0],c[0]);
@@ -32,25 +34,32 @@ function shot(t){
      return lerp(v,c[i],ease(w))+dt*w*(1-w)*((1-w)*m0-w*m1)
    })
  };
- U.scan.value=0;U.wire.value=0;U.heat.value=0;U.blackout.value=0;
+ U.sweep.value=0;U.scan.value=0;U.wire.value=0;U.heat.value=0;U.blackout.value=0;
  U.rain.value=+(k<5||k===10&&t<54);U.water.value=+(k===2||k===10);
  U.dark.value=+(k!==6);U.air.value=+(k<5||k===10);
- U.intro.value=.23*(1-s(.04,2.46))+.51*s(58.4,60.03);
+ U.intro.value=1-s(2.28,2.82)+s(59.44,61.67);
  accents(t);
  U.rush.value=0;U.mosaic.value=0;
- for(const cut of [4.89,5.46,6.28,8.46,9.2,10.82,11.45,14.10,14.18,20.05,21.54,26.7,28.51,31.42,34.86,37.63,39.99,41.65,46.66,51.81,57.84]){
+ for(const cut of [5.12,5.46,6.28,8.46,9.2,10.82,11.45,14.10,14.18,20.05,21.54,26.7,28.51,31.42,34.86,37.63,39.99,41.65,46.66,51.81,57.84]){
    const d=Math.abs(t-cut);
    U.rush.value=Math.max(U.rush.value,(cut===46.66?.36:.91)*Math.exp(-d*d*16.5));
    if([5.46,10.82,14.10,20.05,31.42,39.99,46.66].includes(cut))U.mosaic.value=Math.max(U.mosaic.value,1-smooth(d/.154))
  }
  if(k===0){
    if(t>57){
-     cam=key([57.84,...bridge],[58.88,-125,635,498,0,0,-10,56,-7],[60.2,0,1088,285,0,0,-9,58,0],[62.3,0,1920,327,0,0,0,54,0]);
-     U.rush.value=t<58.4?.03:.12*s(58.4,59.1);
+     cam=key([57.84,...bridge],[58.32,0,238,248,0,0,-81,57,0],[58.92,0,461,349,0,0,-27,57,0],
+       [59.7,0,768,552,0,0,65,58,0],[60.7,0,1176,679,0,0,80,59,0],[62.3,0,1820,987,0,0,117,60,0]);
+     U.rush.value=.025+.171*s(58.4,59.1);
    }else{
-     U.scan.value=t<4.7?470+t*490:0;
-     cam=key([0,-385,1010,801,-109,0,-34,57,-10],[2.6,-125,635,498,0,0,-10,56,-7],[3.25,-66,387,368,0,5,-11,56,-4],[4.15,4,138,230,0,47,-209,56,-1],[4.54,1,82,116,0,30,-298,57,0],[5.51,6,47,-337,0,32,-766,68,-4],[6.29,-4,83,-832,0,17,-1322,72,7]);
-     U.rush.value=Math.max(U.rush.value,.14*s(3.05,4.76));
+     // Radius in local metres from the Selamat Datang plinth.
+     U.scan.value=t<3.64?key([0,0],[2.315,0],[2.45,95],[2.6,181],[2.8,353],
+       [3,624],[3.12,793],[3.4,1065],[3.64,1810])[0]:0;
+     cam=key([0,0,2650,1810,0,0,208,61,0],[2.42,0,1015,682,0,0,107,60,0],
+       [2.8,0,778,560,0,0,68,59,0],[3.1,0,624,461,0,0,41,58,0],
+       [3.55,0,429,302,0,0,-21,56,0],[4,0,222,231,0,0,-96,57,0],
+       [4.28,0,123,152,0,4,-201,57,0],[4.58,0,81,59,0,25,-309,57,0],
+       [5,-5,43,-136,-3,28,-501,62,-1],[5.51,0,27,-404,0,23,-816,68,-2],[6.29,-4,68,-894,0,19,-1322,72,5]);
+     U.rush.value=Math.max(U.rush.value,.23*s(3.81,4.94));
    }
  }else if(k===1){
    cam=key([6.29,-21,98,526,5,7,312,67,11],[7.37,1,41,161,0,15,-80,66,-4],[7.968,5,20,-55,2,16,-149,58,4],[8.32,8,24,-152,-5,16,-386,65,8],[9.2,-24,34,-407,84,1,-520,71,-14]);
@@ -62,9 +71,10 @@ function shot(t){
    if(t>12.1)U.rush.value*=s(13.75,14.13)
  }else if(k===3){
    cam=key([14.18,69,170,110,0,0,26,71,15],[15.67,33,345,243,39,0,71,61,0],[18.3,74,308,249,57,0,66,56,-3],[19.96,89,247,223,61,0,61,55,-3],[21.54,83,594,-433,3,28,-719,66,13]);
-   U.heat.value=s(17.38,17.92)*(1-s(19.91,20.27))
+   U.sweep.value=t>15.26&&t<17.51?(t-15.26)*313:0;
+   U.heat.value=s(17.24,17.72)*(1-s(19.91,20.27))
  }else if(k===4){
-   cam=key([21.54,-55,214,371,1,115,2,64,10],[22.85,-1,196,318,4,124,-43,60,1],[23.85,5,188,168,21,132,-30,60,-4],[24.98,-2,162,111,16,146,-82,58,-3],[25.64,-9,118,68,36,102,-153,64,6],[26.6,-21,188,60,0,0,-163,70,14],[27.64,26,91,41,0,0,-21,62,-31],[28.51,1,6,-68,0,1,-91,68,2]);
+   cam=key([21.54,-55,214,371,1,115,2,64,10],[22.85,-1,196,318,4,124,-43,60,1],[23.85,5,157,168,12,133,-30,60,-1],[24.98,-2,133,111,7,138,-82,58,0],[25.64,-9,118,68,36,102,-153,64,6],[26.6,-21,188,60,0,0,-163,70,14],[27.64,26,91,41,0,0,-21,62,-31],[28.51,1,6,-68,0,1,-91,68,2]);
    U.wire.value=s(23.36,23.81)*(1-s(25.93,26.62))
  }else if(k===5){
    cam=key([28.51,-1.94,1.73,6,-1.5,1.81,-12,64,0],[29.93,-1.1,1.675,-7.3,-.17,1.55,-26,66,0],[30.5,-1.63,1.622,-12,-1.11,1.64,-22,62,0],[30.82,-.031,1.58,-14.924,5.27,1.57,-18.28,64,0],[31.11,2.43,1.59,-16.91,5.61,1.5,-18.11,66,0],[31.42,5.97,1.53,-17.89,7.46,1.57,-18.04,71,1]);
@@ -78,7 +88,7 @@ function shot(t){
    U.rush.value=Math.max(U.rush.value,.21)
  }else {
    U.blackout.value=s(46.46,46.97);
-   cam=key([41.65,7,5,50,0,7,-29,72,6],[42.65,1,3.6,31,0,7.56,-29,54,0],[43.7,-1,2.9,26,0,7.6,-29,51,0],[44.68,6,8,28,0,7,-29,54,0],[45.89,18,18,31,0,7,-28,56,1],[46.61,31,42,49,0,0,-21,57,0],[47.35,21,122,65,0,0,-5,60,-2],[48.87,1,87,47,0,0,-9,51,0],[50.32,0,58,51,0,1,-24,57,0],[51.46,2.6,9.6,20,0,1,-2,48,0],[52.3,2.34,1.79,5,0,.86,.18,43,0],[53.56,2.53,1.628,2.883,-.05,.773,.314,39,0],[54.9,1.636,1.39,2.057,-.066,.79,.303,38,0],[55.63,1.043,1.46,1.43,.032,.871,.192,41,0],[56.53,.398,1.247,.739,-.123,.87,-.112,40,0],[57.04,-.035,1.019,.412,-.15,.88,-.137,36,0],[57.52,-.147,.944,.243,-.149,.882,-.137,35,0],[57.84,-.149,.939,.221,-.149,.882,-.137,35,0]);
+   cam=key([41.65,7,5,50,0,7,-29,72,6],[42.65,1,3.6,31,0,7.56,-29,54,0],[43.7,-3,2.2,29,0,8.44,-29,52,1.7],[44.68,6,8,28,0,7,-29,54,0],[45.89,18,18,31,0,7,-28,56,1],[46.61,31,42,49,0,0,-21,57,0],[47.35,12,110,84,0,0,-28,60,-1],[48.87,1,87,47,0,0,-9,51,0],[50.32,0,58,51,0,1,-24,57,0],[51.46,2.6,9.6,20,0,1,-2,48,0],[52.3,2.34,1.79,5,0,.86,.18,43,0],[53.56,2.53,1.628,2.883,-.05,.773,.314,39,0],[54.9,1.885,1.35,2.131,-.066,.79,.303,40,0],[55.63,1.043,1.46,1.43,.032,.871,.192,41,0],[56.53,.398,1.247,.739,-.123,.87,-.112,40,0],[57.04,-.035,1.019,.412,-.15,.88,-.137,36,0],[57.52,-.147,.944,.243,-.149,.882,-.137,35,0],[57.84,-.149,.939,.221,-.149,.882,-.137,35,0]);
  }
  return {cam,k};
 }
@@ -90,6 +100,7 @@ uniform vec4 lensRect;
 varying vec2 tex;
 float h(vec2 v){return fract(sin(dot(v,vec2(35.279,25.123)))*36251.72);}
 float cloud(vec2 v){vec2 a=floor(v),f=smoothstep(0.,1.,fract(v));return mix(mix(h(a),h(a+vec2(1,0)),f.x),mix(h(a+vec2(0,1)),h(a+1.),f.x),f.y);}
+${weather}
 void main(){
  vec2 d=tex-.5;
  float r=length(d);
@@ -98,7 +109,7 @@ void main(){
  vec2 coord=tex+vec2((jump-.5)*.063*shift,0.);
  // A few beads near the lens rim catch neon as the camera moves.
  float glass=0.;
- if(rain>.01 && r>.32 && sec<46.7){
+ if(rain>.01 && r>.32 && sec>4.7 && sec<46.7){
    vec2 pane=tex*vec2(res.x/res.y,1.)*7.;
    vec2 tile=floor(pane);
    float seed=h(tile+4.);
@@ -130,13 +141,18 @@ void main(){
  c=mix(c,textureLod(img,tex,1.).rgb,.071);
  c=mix(vec3(dot(c,vec3(.27,.55,.18))),c,.884);
  c+=max(vec3(0.),textureLod(img,tex,2.).rgb-.39)*.39;
+ if(scan>0.||sweep>0.||wire>0.||heat>0.)c=survey(c,coord);
+ if(intro>0.)c=mix(c,storm(tex),intro);
  if(rain>.01){
-   vec2 p=tex*vec2(1280.,720.);
-   p.x+=p.y*.081;
-   p.y+=sec*(796.+h(vec2(floor(p.x*.5),1.))*392.);
-   vec2 cell=floor(p/vec2(2.,86.));
-   float a=1.-smoothstep(.0,.62,abs(mod(p.x,2.)-1.));
-   c+=.126*a*step(.914,h(cell))*max(0.,1.-abs(mod(p.y,86.)-43.)*.057);
+   // During a dive, passing drops streak radially away from the lens.
+   vec2 p=(tex-.5)*vec2(res.x/res.y,1.);
+   float radial=1.-smoothstep(2.83,4.46,sec);
+   vec2 v=mix(vec2(p.x+.085*p.y,p.y),vec2(atan(p.y,p.x)*.58,-length(p)),radial);
+   v*=vec2(424.,5.7);
+   v.y+=sec*(7.+h(vec2(floor(v.x),1.))*4.);
+   float streak=step(.887,h(floor(v)))*(1.-smoothstep(.0,.38,abs(fract(v.y)-.5)));
+   streak*=1.-smoothstep(.04,.38,abs(fract(v.x)-.5));
+   c+=.087*streak*mix(1.,smoothstep(.05,.42,r),radial)*(1.-intro*.89);
  }
  c+=vec3(.12,.155,.19)*glass;
  if(flash>0.){
@@ -144,17 +160,6 @@ void main(){
    c+=vec3(.51,.71,1.)*flash*cloudLight*(.42+tex.y);
  }
  if(contact>0.)c*=1.-contact*(.13+.52*r);
- if(intro>0.){
-    vec2 p=tex*vec2(2.7,2.1)+sec*.06;
-    float density=cloud(p)*.54+cloud(p*3.)*.27+cloud(p*8.)*.16+cloud(p*16.)*.075;
-    vec3 fog=vec3(.114,.105,.154)+density*vec3(.435,.36,.367);
-    c=mix(c,fog,intro);
- }
- if(sec>12.04&&sec<13.17){
-   float ripple=fract((sec-12.05)*.9);
-   float grid=(1.-smoothstep(.11,.43,length(fract(tex*vec2(200.,112.))-.5)));
-   c+=vec3(.2,.35,.5)*grid*exp(-abs(ripple-length(d*vec2(1.54,1.)))*28.);
- }
  // The audio control refracts the current frame, beneath the DOM text.
  if(lensRect.w>0.){
    vec2 p=(tex-lensRect.xy)*res;
@@ -186,11 +191,14 @@ void main(){
 export function createFilm(renderer,enter,exit){
  const frameOut=new T.WebGLRenderTarget(1,1,{minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
  frameOut.texture.generateMipmaps=true;
+ frameOut.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
+ const lens=new T.Vector4(),orientation=new T.Matrix3();
  const mirror=new T.WebGLRenderTarget(1,1);U.mirrorImage.value=mirror.texture;
  const scene=new T.Scene(),effects=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1);
+ scene.background=new T.Color(0x040307);
  const sky=atmosphere(),camera=new T.PerspectiveCamera(54,1,.035,7400);
  const lensRect=new T.Vector4();
- const quilt=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{...U,lensRect:{value:lensRect},img:{value:frameOut.texture}},
+ const quilt=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{...U,lens:{value:lens},eye:{value:camera.position},orientation:{value:orientation},rangeImage:{value:frameOut.depthTexture},lensRect:{value:lensRect},img:{value:frameOut.texture}},
  vertexShader:'varying vec2 tex;void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:filmShader}));
  effects.add(quilt);
  let live=false,still=false,hold=-1,data,previous,token=0,prepared=false;
@@ -201,7 +209,7 @@ export function createFilm(renderer,enter,exit){
  function capture(){
    const aspect=.407/.251,w=1280,h=Math.round(w/aspect);
    const oldAspect=camera.aspect,oldFov=camera.fov;
-   const fov=56*(oldAspect<1?1.34:1);
+   const fov=57*(oldAspect<1?1.34:1);
    camera.aspect=aspect;
    camera.fov=360/Math.PI*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,oldAspect/aspect));
    camera.updateProjectionMatrix();
@@ -249,8 +257,11 @@ export function createFilm(renderer,enter,exit){
    if(!live||!data||!prepared||hold===t)return;
    hold=t;
    let {cam,k}=shot(t);
+   // Keep the first return visible on a portrait screen, too.
+   if(U.scan.value>0)U.scan.value*=1-.44*clamp((1.42-camera.aspect)*1.2)*(1-ease((t-2.76)/.45));
    const set=build(k);
    set.animate?.(t);
+   sky.visible=k<5||k===10;
    if(previous!==set){
      previous=set;scene.clear();scene.add(sky,set.world);if(set.floor)scene.add(set.floor);
      for(const [i,s] of cache)if(i!==k&&i!==0&&i!==k+1&&!(i<=3&&i>k&&t<14.18)){
@@ -283,10 +294,15 @@ export function createFilm(renderer,enter,exit){
      set.world.scale.y=1;U.reflecting.value=0;set.floor.visible=true
    }
    renderer.setRenderTarget(frameOut);renderer.render(scene,camera);
+   orientation.setFromMatrix4(camera.matrixWorld);
+   const tanHalf=Math.tan(camera.fov*Math.PI/360);
+   lens.set(tanHalf*camera.aspect,tanHalf,camera.near,camera.far);
    lensRect.fromArray(ui.track.rect);
    renderer.setRenderTarget(null);renderer.render(effects,flat);
 
-   ui.draw(t,k,camera,data.count);
+   const readout=k===0?data.hiCount(t<3.64?U.scan.value:1810+(t-3.64)*915):
+                 k===3?data.sweepCount(t<15.26?0:t>17.5?705:U.sweep.value):0;
+   ui.draw(t,k,camera,data.count,readout);
    const next=k+1;
    if(!still&&next<times.length&&times[next]-t<2.42&&times[next]>t&&!cache.has(next))build(next)
  }
@@ -316,7 +332,7 @@ export function createFilm(renderer,enter,exit){
        renderer.setRenderTarget(null);scene.clear();warm.dispose()
      }
      prepared=true;
-     bridge=shot(3.64).cam;draw(3.64);capture();
+     bridge=shot(3.96).cam;draw(3.96);capture();
      ui.track.ready(pos,still);
      hold=-1;draw(pos)
    }catch(error){console.error(error);leave()}
