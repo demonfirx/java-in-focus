@@ -18,7 +18,7 @@ assert.ok(base?.endsWith('/'),'Set ATLAS_URL to the site root');
         }
       };
     });
-    await p.goto(base+'?at=0&mix=elowen-01&v=scan-05',{waitUntil:'domcontentloaded'});
+    await p.goto(base+'?at=0&mix=elowen-01&v=scan-06',{waitUntil:'domcontentloaded'});
     await p.waitForFunction(()=>Number(document.querySelector('#storyHUD').dataset.frame)>10&&testAudio.readyState>=2);
     assert.equal(await p.locator('#soundGate').count(),0);
     assert.equal(await p.evaluate(()=>testAudio.paused),true);

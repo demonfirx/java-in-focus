@@ -53,18 +53,26 @@ vec3 survey(vec3 sceneColor,vec2 uv){
    float d=scan-length(surface.xz);
    float groundD=scan-length(ground);
    float waveGain=1.-smoothstep(3.06,3.62,sec);
-   float bloom=exp(-abs(groundD)*.026);
+   // Keep the projected outer penumbra continuous between tiny roofs.
+   // Only towers well above the block line interrupt the halo.
+   float rooftop=smoothstep(19.,86.,surface.y);
+   float fadeWidth=clamp(scan*.064,9.,39.);
+   float bloom=exp(-abs(groundD)/fadeWidth);
    float wake=exp(-max(0.,d)*.0025)*waveGain*(1.-smoothstep(297.,561.,d));
    vec3 copper=vec3(1.,.673,.392);
-   float reached=smoothstep(-31.,6.,d);
+   float reached=mix(smoothstep(-.64*fadeWidth,.46*fadeWidth,groundD),
+                     smoothstep(-31.,6.,d),rooftop);
    float wall=smoothstep(1.,17.,surface.y);
    float grid=1.-smoothstep(.035,.078,min(abs(fract(surface.x/35.+.5)-.5),abs(fract(surface.z/35.+.5)-.5)));
-   vec3 lit=mix(base,dot(base,vec3(.24,.63,.13))*vec3(1.22,.842,.558),.86*waveGain*(1.-smoothstep(271.,526.,d)))+(.75*edge+.011+.216*grid*(1.-wall))*copper*wake;
-   lit+=vec3(.316,.151,.055)*exp(-abs(d)*.08)*waveGain;
+   vec3 lit=mix(base,dot(base,vec3(.24,.63,.13))*vec3(1.22,.842,.558),.86*waveGain*(1.-smoothstep(271.,526.,d)))+(.81*edge+.011+.254*grid*(1.-wall))*copper*wake;
+   lit=mix(lit,lit*vec3(.81,.72,.75),waveGain*(1.-smoothstep(0.,100.,d)));
+   lit+=vec3(.12,.055,.025)*exp(-abs(d)*.04)*waveGain;
    vec3 air=vec3(.201,.131,.112)*(.68+.39*cloud(uv*4.+sec*.34));
    // Do not cut the roofs into a vertical disc at the perimeter.
    vec3 result=mix(air,lit,mix(1.,reached,waveGain));
-   base=result+vec3(.37,.106,.056)*bloom*waveGain*(1.-.75*wall*reached);
+   float rim=bloom*waveGain*(1.-.89*rooftop*reached);
+   base=mix(result,vec3(.62,.251,.149),rim*.51);
+   base+=vec3(.235,.054,.022)*exp(-abs(groundD)/(2.6*fadeWidth))*waveGain*(1.-rooftop*reached);
  }
  else if(sweep>0.){
    vec2 q=surface.xz-vec2(43.,67.);
