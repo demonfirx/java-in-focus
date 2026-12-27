@@ -7,3 +7,5 @@ planning/flight/blocks.js binary
 *.mp3 binary
 docs/flight/survey.js -diff linguist-generated=true
 docs/flight/overlay.js -diff linguist-generated=true
+*.m4s binary
+*.mp4 binary
