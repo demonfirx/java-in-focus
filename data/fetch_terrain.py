@@ -1,4 +1,4 @@
-"""Download open elevation tiles and Sentinel-2 colour, and store one crop per nature wonder.
+"""Download open elevation tiles and Sentinel-2 colour, and store the Java and Merapi crops.
 Elevation: AWS Terrain Tiles (terrarium). Colour: Sentinel-2 cloudless 2016 by EOX (CC BY 4.0)."""
 import io, math, sys, urllib.request, pathlib
 from concurrent.futures import ThreadPoolExecutor
@@ -8,15 +8,7 @@ from PIL import Image
 RAW = pathlib.Path(__file__).parent / "raw"
 AREAS = {  # name: (south, west, north, east, elevation zoom, colour zoom)
     "java": (-9.28, 104.88, -4.92, 112.18, 9, 9),
-    "toba":     (2.14, 98.02, 3.10, 99.62, 11, 11),
-    "tobafar": (1.30, 97.50, 3.94, 100.14, 9, 9),
-    "sumatra": (-2.00, 94.20, 7.24, 103.44, 7, 7),
-    "flores": (-9.05, 121.45, -8.45, 122.15, 10, 10),
-    "komodo": (-9.00, 119.20, -8.30, 119.95, 10, 10),
     "merapi": (-8.00, 109.95, -7.30, 110.70, 10, 10),
-    "toraja": (-3.06, 119.85, -2.94, 119.97, 13, 13),
-    "padar":    (-8.725, 119.475, -8.595, 119.645, 14, 14),
-    "kelimutu": (-8.800, 121.785, -8.735, 121.850, 14, 14),
 }
 UA = {"User-Agent": "java-in-focus/1.0"}
 

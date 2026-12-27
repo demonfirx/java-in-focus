@@ -376,7 +376,12 @@ window.addEventListener('message',e=>{
 function applyLink(){
  if(!linkPose||!id)return;
  const params=linkPose;linkPose=null;
- if(params.has('light')&&id==='monas'){
+ if(id==='borobudur'&&params.has('arrival')){
+   // Match the south-east approach in route.js and ease into the survey camera.
+   orb=unpack(site[8]);orb[3]=.39;orb[4]=.49;orb[5]*=1.24;
+   move('aerial');
+   history.replaceState(null,'','#borobudur')
+ }else if(params.has('light')&&id==='monas'){
    const idx=Number(params.get('light'))-1;
    if(Number.isInteger(idx)&&options[idx]){
      const selected=options[idx];
@@ -479,7 +484,7 @@ try{
    if(!root){navigate()}else {move('aerial');canvas.focus({preventScroll:true})}
  });
  window.atlasResume=()=>{
-   if(!root||slugFromLocation()!==id)navigate();else canvas.focus({preventScroll:true})
+   if(!root||slugFromLocation()!==id||location.hash.includes('arrival='))navigate();else canvas.focus({preventScroll:true})
  };
  function slugFromLocation(){return location.hash.slice(1).split('?')[0]||'monas'}
  $('#storyLink').onclick=()=>film.start();

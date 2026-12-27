@@ -2,7 +2,7 @@
 
 [![ODIE. — Jakarta Night Search](docs/img/jakarta-night.jpg)](https://demonfirx.github.io/java-in-focus/)
 
-**[Fly over Jakarta](https://demonfirx.github.io/java-in-focus/)** · [MRT Istora](https://demonfirx.github.io/java-in-focus/?at=28.51) · [Kota Tua](https://demonfirx.github.io/java-in-focus/?at=41.65) · [Search the map](https://demonfirx.github.io/java-in-focus/peta.html) · [Try the Light Lab](https://demonfirx.github.io/java-in-focus/#monas?light=7) · [Borobudur](https://demonfirx.github.io/java-in-focus/#borobudur)
+**[Fly over Jakarta](https://demonfirx.github.io/java-in-focus/)** · [MRT Istora](https://demonfirx.github.io/java-in-focus/?at=28.51) · [Kota Tua](https://demonfirx.github.io/java-in-focus/?at=41.65) · [Search the map](https://demonfirx.github.io/java-in-focus/peta.html) · [Fly to Borobudur](https://demonfirx.github.io/java-in-focus/?journey=1) · [Try the Light Lab](https://demonfirx.github.io/java-in-focus/#monas?light=7) · [Borobudur](https://demonfirx.github.io/java-in-focus/#borobudur)
 
 A yellow light moves across Jakarta. Look for it in the rain under the lanterns of Blok M, trace its reflection across the glass towers of SCBD and board the last carriage at Istora. In Fatahillah Square, one desk lamp stays on.
 
@@ -21,6 +21,26 @@ Two places, two ways to look. Trace the north pool in Jakarta from street level.
 - **Gambir +** in Jakarta includes the flame, railway, platform and carriage. **Views +** offers closer angles at Borobudur. **Share view** copies a camera link.
 - **Map** opens a searchable OpenStreetMap view. Search for Gambir and select its station marker to follow the train. Select a place and tilt into 3D.
 - **Field notes** opens the CPU-rendered gallery, measurements and original sources. It also works without WebGL.
+
+## The crossing
+
+The last light in Jakarta lifts from Monas and travels across Java. At the end of the 15-second flight the camera opens on the terraces of Borobudur. Choose **Scenes → Jakarta → Borobudur** to enter the flight directly. The route is the shorter arc on a spherical Earth, with a mean radius of 6,371.0088 km. The distance counter follows the surface. The lifted track represents a camera move. Relief, landmarks and simulated city lights are intentionally exaggerated.
+
+The map uses [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) and a modified brightness field from [Sentinel-2 cloudless 2016 by EOX IT Services GmbH](https://s2maps.eu/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with modified Copernicus Sentinel data. The sound effects are synthesized from filtered noise. The local 4K master and both web layouts use exactly 900 frames at 60 fps.
+
+To reproduce the flight, serve the site at the root of a local HTTP origin and set ATLAS_URL to that address including the trailing slash. Install the Python dependencies, run npm ci and use Chrome with HEVC encoding and FFmpeg with h264_nvenc. Run these commands from the project root.
+
+~~~sh
+python data/fetch_terrain.py java
+python planning/journey/terrain.py
+node planning/journey/render.cjs --proof
+node planning/journey/render.cjs
+python planning/journey/foley.py
+node planning/journey/encode.cjs
+npm run bundle
+python build_site.py
+node tests/journey.cjs
+~~~
 
 ## Inside Light Lab
 

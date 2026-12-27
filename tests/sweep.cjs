@@ -24,16 +24,26 @@ const url=process.env.ATLAS_URL||'http://127.0.0.1:5782/';
        const ctx=c.getContext('2d');
        ctx.drawImage(image,0,0,320,180);
        const a=ctx.getImageData(0,0,320,180).data;
-       const columns=[];
+       const columns=[],luminance=[];
        for(let x=0;x<320;x++){
-         let signal=0;
+         let signal=0,luma=0;
          // Stay clear of the instruments, captions and white wordmark.
          for(let y=72;y<96;y++){
            const i=4*(x+320*y);
            const red=a[i],green=a[i+1],blue=a[i+2];
-           if(f===484?blue-red>50&&green>98:red-blue>45&&red>112)signal++;
+           if(red-blue>45&&red>112)signal++;
+           luma+=.2126*red+.7152*green+.0722*blue;
          }
          if(signal>=3)columns.push(x);
+         luminance.push(luma/24);
+       }
+       if(f===484){
+         // The cyan rim clips to white near the street lamps. Locate both
+         // crests by brightness across the band, excluding the central spokes.
+         const peak=(a,b)=>luminance.indexOf(Math.max(...luminance.slice(a,b)),a);
+         const left=peak(0,112),right=peak(208,320);
+         if(Math.min(luminance[left],luminance[right])<160)throw Error('Missing scan rim');
+         return {width:(right-left)/320,center:(right+left)/640}
        }
        const width=columns.length?(columns.at(-1)-columns[0])/320:0;
        return {width,center:width?(columns.at(-1)+columns[0])/640:.5}

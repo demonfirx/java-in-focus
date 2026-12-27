@@ -81,7 +81,9 @@ const version=require('node:fs').readFileSync('planning/index.html','utf8').matc
   await p.click('#radio');await p.waitForFunction(()=>!testAudio.paused&&testAudio.muted);
   await p.click('#radio');await sync(54);
   await capture(6);await sync(60.8);
-  await p.waitForFunction(()=>!document.body.classList.contains('screening')&&testAudio.paused);
+  await p.waitForFunction(()=>testAudio.dataset.chapter==='journey'&&testAudio.currentTime>.55&&testAudio.currentTime<6&&!testAudio.paused);
+  await capture(2);
+  await p.waitForFunction(()=>!document.body.classList.contains('screening')&&testAudio.paused&&location.hash==='#borobudur');
   assert.deepEqual(errors,[]);console.log('PASS voice playback, seeks, mute, closing whisper and handoff')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

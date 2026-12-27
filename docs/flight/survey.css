@@ -285,3 +285,7 @@ body:not(.screening) #glass{background:linear-gradient(#04061280,transparent 19%
 }
 
 #signal{box-shadow:none}
+
+#filmMenu #journeyCut{grid-column:1/-1;color:var(--hot);background:#ffc4000d;border-top:1px solid #f8cb3959}
+#filmMenu #journeyCut:hover,#filmMenu #journeyCut:focus-visible{background:#ffc40027}
+#chapters .quality[hidden]{display:none}

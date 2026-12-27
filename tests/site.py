@@ -6,6 +6,7 @@ for f in D.rglob("*.html"):
     for s in re.findall(r'<script type="application/json">(.*?)</script>', t): d = json.loads(s); refs += [f"{d['path']}orbit_{i:02}.webp" for i in range(d["orbit"]["n"])]
     if f == D/"index.html":
         refs += ["flight/hls-light-1.7.5.js", "flight/HLS-LICENSE.txt"]
+        refs += [f"flight/java-{view}{edition}.mp4" for view in ("wide","tall") for edition in ("","-eco")]
         folder = D / 'flight/r07'
         assert {v.parent.name for v in D.glob("*/index.html")} == {"monas", "borobudur"}
         assert len(list(folder.glob("*.m3u8"))) == 11

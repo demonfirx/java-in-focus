@@ -4,19 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ODIE. — Java in Focus · Jakarta &amp; Borobudur</title>
-<meta name="description" content="One yellow light is missing from the map. Follow it from Blok M to Fatahillah Square in ODIE’s interactive Jakarta, then explore Monas and Borobudur in 3D.">
+<meta name="description" content="One yellow light is missing from the map. Follow it from Blok M to Fatahillah Square in ODIE’s interactive Jakarta, then fly over Java to Borobudur and explore both landmarks in 3D.">
 <meta name="theme-color" content="#0e0d16">
 <meta property="og:title" content="ODIE. — Java in Focus · Jakarta &amp; Borobudur">
 <meta property="og:image" content="https://demonfirx.github.io/java-in-focus/img/jakarta-night.jpg">
 <link rel="canonical" href="https://demonfirx.github.io/java-in-focus/">
 <link rel="icon" href="../docs/odie.svg">
 
-<link rel="preload" as="script" href="flight/player.js?mix=focus-07">
+<link rel="preload" as="script" href="flight/player.js?mix=focus-08">
 <script>
   // Start the streaming library in parallel with the player on film visits only.
   if (window.MediaSource && location.protocol !== 'file:') {
     const q = new URLSearchParams(location.search);
-    if (!q.has('frame') && (q.has('at') || location.hash === '#jakarta' ||
+    if (!q.has('frame') && !q.has('journey') && (q.has('at') || location.hash === '#jakarta' ||
         !location.hash)) {
       const link = document.createElement('link');
       link.rel = 'preload';
@@ -26,7 +26,7 @@
     }
   }
 </script>
-<link rel="stylesheet" href="flight/survey.css?mix=focus-07">
+<link rel="stylesheet" href="flight/survey.css?mix=focus-08">
 <link rel="stylesheet" href="../docs/odie.css">
 </head>
 <body class="boot">
@@ -49,11 +49,11 @@
   <output for="volume" aria-hidden="true">0%</output>
  </span>
 </div>
-<section id="filmMenu" hidden aria-label="Jakarta story">
+<section id="filmMenu" hidden aria-label="Java in Focus scenes">
  <button id="cutMenu" aria-expanded="false" aria-controls="chapters">Scenes</button>
  <button id="skip">Explore 3D ↗</button>
  <div id="chapters" hidden>
-   <strong><span class="odie">ODIE<span>.</span></span> &nbsp; Jakarta / Night Search</strong>
+   <strong><span class="odie">ODIE<span>.</span></span> &nbsp; Java in Focus</strong>
    <label class="quality" hidden>Quality
      <select id="quality" aria-label="Playback quality">
        <option value="auto">Auto</option>
@@ -69,7 +69,8 @@
    <button data-cut="21.54">00:21　SCBD</button><button data-cut="28.51">00:28　Istora</button>
    <button data-cut="31.42">00:31　Last carriage</button><button data-cut="34.86">00:35　Tunnel</button>
    <button data-cut="41.65">00:42　Kota Tua</button><button data-cut="51.46">00:52　The desk lamp</button>
-   <p>A fictional search. Route, light traces and readings are simulated.</p>
+   <button id="journeyCut">01:02　Jakarta → Borobudur</button>
+   <p>The search is fictional. The flight follows a great circle. Landmarks and relief are enlarged.</p>
  </div>
 </section>
 <div id="glass"  aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -107,6 +108,6 @@
   <iframe title="OpenStreetMap explorer" id="pick"></iframe>
 </dialog>
 <noscript><a href="../docs/collection.html">Open the illustrated collection</a></noscript>
-<script src="flight/player.js?mix=focus-07" data-survey="flight/survey.js?mix=focus-07"></script>
+<script src="flight/player.js?mix=focus-08" data-survey="flight/survey.js?mix=focus-08"></script>
 </body>
 </html>

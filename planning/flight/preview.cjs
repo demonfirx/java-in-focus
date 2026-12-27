@@ -10,7 +10,7 @@ const {chromium}=require('playwright-core'), fs=require('node:fs');
     return orig.call(this,type,type==='webgl2'?{...opts,preserveDrawingBuffer:true}:opts)
    }
   });
-  for(const slug of ['monas','borobudur','prambanan','toraja','toba','padar','kelimutu']){
+  for(const slug of ['monas','borobudur']){
    await page.goto((process.env.ATLAS_URL||'http://127.0.0.1:5782/')+'?main=1#'+slug,{waitUntil:'domcontentloaded'});
    await page.waitForSelector('[data-site='+slug+'][aria-current=true]',{state:'attached'});
    const data=await page.evaluate(async()=>{

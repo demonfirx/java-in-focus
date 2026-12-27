@@ -8,13 +8,8 @@ OUT = Path(__file__).parent/'models'
 lod = {
  'monas': {**dict.fromkeys(range(12),0),3:.17,4:.2,**dict.fromkeys(range(12,16),0),25:0},
  'borobudur':{0:0,1:.23,2:.18,3:.14,4:.14,5:.2,6:.13,7:.22,8:.19,9:10,10:540,11:0},
- 'prambanan':{0:.25,1:.19,2:.24,3:.27,4:.28,5:.28,6:.28,7:.28,8:.28,13:0,14:10,15:500},
- 'toraja':{0:.045,1:.045,2:.045,3:.07,4:5,5:100,6:.4,19:.1,20:.1},
- 'padar':{0:40,1:18,2:60,3:510,4:9500},
- 'toba':{0:440,1:65,2:65,3:2100,6:640,15:0},
- 'kelimutu':{0:6,1:29,2:4,3:4,4:4,5:600},
 }
-trees={'monas':(16,23,650),'prambanan':(16,22,210),'borobudur':(12,18,170),'toraja':(8,14,110)}
+trees={'monas':(16,23,650),'borobudur':(12,18,170)}
 def web(slug):
     f=ROOT/'build/scenes'/slug
     mem=np.memmap(f.with_suffix('.bin'), mode='r',dtype='u1')

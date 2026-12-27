@@ -40,7 +40,8 @@
  function rendition(){
    return cinema?0:{auto:-1,eco:0,'720':1,'1080':2,'2160':3}[quality.value]
  }
- let cinema=false;
+ let cinema=false,journey=false;
+ const storyLabel=video.getAttribute('aria-label');
  function supported(value){
    if(aspect!=='wide'||!window.MediaSource)return false;
    const codec=value==='4320'?'hvc1.1.6.L180.B0':'avc1.640034';
@@ -82,7 +83,10 @@
    panel.hidden=menu.hidden=true;collapse();
    document.body.classList.remove('screening','native');
    const url=new URL(location.href);url.searchParams.delete('at');
-   if(url.hash==='#jakarta')url.hash='';
+   url.searchParams.delete('journey');
+   if(journey)url.hash='borobudur?arrival=1';
+   else if(url.hash==='#jakarta')url.hash='';
+   journey=false;
    history.replaceState(null,'',url);
    resetSource();
    if(!loaded)openAtlas();else window.atlasResume?.();
@@ -122,7 +126,7 @@
    reflect();if(video.paused)play()
  }
  function seek(time){
-   position=Math.min(62.26,Math.max(0,time));
+   position=Math.min(journey?14.96:62.26,Math.max(0,time));
    if(video.readyState>=1)video.currentTime=position;
    else if(stream){stream.stopLoad();stream.startLoad(position)}
    if(video.paused)play()
@@ -144,8 +148,36 @@
    });
    return library
  }
+ function chapter(trip){
+   resetSource();journey=trip;
+   video.dataset.chapter=trip?'journey':'jakarta';
+   $('#skip').textContent=trip?'Borobudur 3D ↗':'Explore 3D ↗';
+   $('#journeyCut').setAttribute('aria-current',String(trip));
+   video.setAttribute('aria-label',trip?'Flight from Monas in Jakarta to Borobudur across a 3D map of Java.':storyLabel)
+ }
+ function mapFile(layout){
+   const eco=saveData||quality.value==='eco'||quality.value==='720'||
+     (quality.value==='auto'&&stream?.currentLevel>=0&&stream.currentLevel<2);
+   return new URL('../docs/flight/java-'+layout+(eco?'-eco':'')+'.mp4',document.baseURI).href
+ }
+ function route(at=0){
+   if(!active)return;
+   aspect=innerWidth<innerHeight?'tall':'wide';
+   const src=mapFile(aspect);
+   chapter(true);position=Math.min(at,14.95);
+   const token=session;
+   video.removeAttribute('poster');
+   video.dataset.layout=aspect;video.dataset.fps='60';
+   video.onerror=()=>{if(active&&token===session)leave()};
+   video.onloadeddata=()=>{
+     if(active&&token===session&&video.paused)play()
+   };
+   video.src=src;
+   if(position>0)video.currentTime=position;
+   sourceReady=true;play()
+ }
  function source(at){
-   resetSource();
+   chapter(false);
    const token=session;
    position=at;fallback=false;
    aspect=innerWidth<innerHeight?'tall':'wide';
@@ -238,7 +270,7 @@
      stream.nextLevel=rendition()
    }
  };
- function start(at=0){
+ function start(at=0,trip=false){
    if(active)return;
    $('#lab').hidden=true;document.body.classList.remove('labOpen');$('#labOpen').setAttribute('aria-expanded','false');
    active=true;
@@ -246,7 +278,7 @@
    $('#shots').hidden=true;$('#menu').setAttribute('aria-expanded','false');
    menu.hidden=panel.hidden=video.hidden=false;video.autoplay=true;
    menu.classList.add('quiet');video.muted=manual;reflect();
-   source(at)
+   if(trip)route(at);else source(at)
  }
  const film={get active(){return active},start,leave,tick(){}};
  window.atlasMovie=film;
@@ -256,7 +288,10 @@
    cuts.hidden=!cuts.hidden;
    $('#cutMenu').setAttribute('aria-expanded',String(!cuts.hidden));wake()
  };
- cuts.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{collapse();seek(+b.dataset.cut);b.blur();wake()});
+ cuts.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{collapse();if(journey)source(+b.dataset.cut);else seek(+b.dataset.cut);b.blur();wake()});
+ $('#journeyCut').onclick=()=>{
+   collapse();$('#journeyCut').blur();route();wake()
+ };
  radio.onclick=()=>choose(video.muted);
  slider.oninput=()=>{
    if(+slider.value)level=+slider.value/100;
@@ -264,7 +299,28 @@
    tip=setTimeout(()=>panel.classList.remove('adjusting'),750)
  };
  video.onclick=()=>{if(!manual&&video.muted)choose(true);else if(video.paused)play()};
- video.onended=leave;
+ video.onended=()=>{
+   if(!active||!video.ended)return;
+   if(journey)leave();else route()
+ };
+ // Warm only the route that will be shown. The current film has priority.
+ const warm=new Set();
+ function prefetch(href){
+   if(warm.has(href))return;
+   warm.add(href);
+   const tag=document.createElement('link');tag.rel='prefetch';tag.href=href;
+   tag.fetchPriority='low';document.head.append(tag)
+ }
+ video.addEventListener('timeupdate',()=>{
+   if(!active||saveData)return;
+   if(journey){
+     if(video.currentTime>4&&!loaded){
+       prefetch(atlas);prefetch('flight/view-borobudur.webp');prefetch('flight/models/borobudur.js')
+     }
+   }else if(video.currentTime>51&&video.buffered.length&&video.buffered.end(video.buffered.length-1)>62){
+     prefetch(mapFile(aspect))
+   }
+ });
  video.addEventListener('playing',()=>{
    if(!active)return;
    if(!performance.getEntriesByName('film-playing').length)performance.mark('film-playing');
@@ -287,7 +343,7 @@
    clearTimeout(resize);
    resize=setTimeout(()=>{
      if(active&&(innerWidth<innerHeight?'tall':'wide')!==aspect){
-       source(video.currentTime||position)
+       if(journey)route(video.currentTime);else source(video.currentTime||position)
      }
    },280)
  });
@@ -309,7 +365,7 @@
    wake()
  },true);
  window.addEventListener('hashchange',()=>{if(!loaded&&active&&slug()!=='jakarta')leave()});
- if(!location.hash||slug()==='jakarta'||query.has('at')){
-   start(Math.min(62.26,Math.max(0,Number(query.get('at'))||0)))
+ if(!location.hash||slug()==='jakarta'||query.has('at')||query.has('journey')){
+   start(Math.min(62.26,Math.max(0,Number(query.get('at'))||0)),query.has('journey'))
  }else openAtlas()
 })();
