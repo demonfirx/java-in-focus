@@ -57,6 +57,9 @@ const url=process.env.ATLAS_URL||'http://127.0.0.1:5783/';
     assert(result.dropped<Math.max(4,.01*result.total));
     if(!speed&&duration<50){
       for(const [value,target] of [['720',720],['1080',1080]]){
+        if(tall&&await p.locator('#filmMenu').evaluate(el=>el.classList.contains('quiet'))){
+          await p.touchscreen.tap(125,320);
+        }
         await p.click('#cutMenu');
         await p.selectOption('#quality',value);
         await p.click('#cutMenu');

@@ -12,6 +12,20 @@
 <link rel="icon" href="./odie.svg">
 
 <link rel="preload" as="script" href="flight/player.js?mix=night-06">
+<script>
+  // Start the streaming library in parallel with the player on film visits only.
+  if (window.MediaSource && location.protocol !== 'file:') {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('frame') && (q.has('at') || location.hash === '#jakarta' ||
+        (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'script';
+      link.href = './flight/hls-light-1.7.5.js';
+      document.head.appendChild(link);
+    }
+  }
+</script>
 <link rel="stylesheet" href="flight/survey.css?mix=night-06">
 <link rel="stylesheet" href="./odie.css">
 </head>
